@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_add, shadows_disabled, depth_draw_never, fog_disabled;
+#include "res://shaders/space.gdshaderinc"
 varying flat float ph;
 void vertex() {
 	ph = INSTANCE_CUSTOM.x;
@@ -11,4 +12,5 @@ void fragment() {
 	float r = length(UV * 2.0 - 1.0);
 	float blink = pow(max(sin(TIME * 1.7 + ph * 6.28), 0.0), 4.0);
 	ALBEDO = vec3(1.0, 0.10, 0.06) * (exp(-r * r * 9.0) + exp(-r * r * 60.0) * 2.0) * blink * smoothstep(1.0, 0.7, r);
+	ALBEDO = to_output(ALBEDO);
 }

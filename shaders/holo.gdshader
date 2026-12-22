@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;
+#include "res://shaders/space.gdshaderinc"
 // Hologram panels for the hangar. kind: 0 graph, 1 dial, 2 schematic grid.
 uniform vec4 tint : source_color = vec4(1.0, 0.6, 0.3, 1.0);
 uniform int kind = 0;
@@ -22,5 +23,6 @@ void fragment() {
 		v += smoothstep(0.01, 0.0, abs(p.y - 0.5 - 0.22 * sin(p.x * 9.0 + TIME) * sin(p.x * 3.1))) * 0.9;
 	}
 	float scan = 0.82 + 0.18 * sin(p.y * 260.0 + TIME * 4.0);
-	ALBEDO = tint.rgb * v * scan * 0.9;
+	ALBEDO = to_linear(tint.rgb) * v * scan * 0.9;
+	ALBEDO = to_output(ALBEDO);
 }

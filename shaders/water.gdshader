@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/space.gdshaderinc"
 global uniform float city_night;
 global uniform float city_wet;
 varying vec3 world;
@@ -25,4 +26,5 @@ void fragment() {
 	EMISSION = vec3(0.0);
 	RIM = 0.0;
 	ALBEDO += fres * 0.02;
+	ALBEDO = to_output(ALBEDO);
 }

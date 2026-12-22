@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/space.gdshaderinc"
 // One material for the whole city. COLOR.rgb is the wall tint, COLOR.a * 16 the
 // facade style, UV counts window cells and floors, UV2.x is a per-building seed.
 global uniform float city_night;
@@ -94,4 +95,6 @@ void fragment() {
 		vec2 tilt = (vec2(r, r2) - 0.5) * 0.035 * m * detail * step(0.3, glass_metal);
 		NORMAL = normalize(NORMAL + vec3(tilt, 0.0));
 	}
+	ALBEDO = to_output(ALBEDO);
+	EMISSION = to_output(EMISSION);
 }

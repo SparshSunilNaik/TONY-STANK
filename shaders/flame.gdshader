@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, shadows_disabled, depth_draw_never;
+#include "res://shaders/space.gdshaderinc"
 // Thruster plume on an open cone. UV.y runs from nozzle (0) to tip (1).
 uniform vec4 tint : source_color = vec4(1.0, 0.55, 0.2, 1.0);
 uniform float power = 1.0;
@@ -13,6 +14,7 @@ void fragment() {
 	float body = pow(facing, 1.6) * pow(1.0 - UV.y, 1.9) * smoothstep(0.0, 0.04, UV.y + 0.02);
 	float diamonds = 0.75 + 0.25 * sin(UV.y * 34.0 - TIME * 6.0);
 	float a = body * mix(0.65, 1.25, n) * diamonds;
-	vec3 core = mix(tint.rgb * tint.rgb, vec3(1.0, 0.94, 0.86), clamp(pow(facing, 6.0) * (1.0 - UV.y * 2.6), 0.0, 1.0) * 0.8);
+	vec3 core = mix(to_linear(tint.rgb) * to_linear(tint.rgb), vec3(1.0, 0.94, 0.86), clamp(pow(facing, 6.0) * (1.0 - UV.y * 2.6), 0.0, 1.0) * 0.8);
 	ALBEDO = core * a * power * 1.7;
+	ALBEDO = to_output(ALBEDO);
 }
