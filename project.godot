@@ -1,0 +1,45 @@
+config_version=5
+
+[application]
+
+config/name="TONY STANK"
+config/description="The suit fits. The name doesn't."
+config/version="0.1.0"
+run/main_scene="res://scenes/main.tscn"
+config/features=PackedStringArray("4.8", "Forward Plus")
+boot_splash/show_image=false
+boot_splash/bg_color=Color(0.02, 0.025, 0.04, 1)
+
+[autoload]
+
+Settings="*res://scripts/core/settings.gd"
+Game="*res://scripts/core/game.gd"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[layer_names]
+
+3d_physics/layer_1="world"
+3d_physics/layer_2="player"
+3d_physics/layer_3="drones"
+3d_physics/layer_4="water"
+
+[physics]
+
+common/physics_ticks_per_second=120
+common/max_physics_steps_per_frame=12
+common/physics_interpolation=true
+3d/physics_engine="Jolt Physics"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=0
+lights_and_shadows/directional_shadow/size=4096
+environment/defaults/default_clear_color=Color(0.02, 0.025, 0.04, 1)

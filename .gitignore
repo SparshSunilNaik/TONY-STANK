@@ -1,0 +1,15 @@
+# Godot
+.godot/
+*.translation
+export_credentials.cfg
+# Builds
+/build/
+/release/
+*.app
+*.dmg
+*.zip
+# Local captures and logs
+/captures/
+*.log
+.DS_Store
+__pycache__/
