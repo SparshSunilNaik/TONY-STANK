@@ -33,12 +33,12 @@ At low speed the suit goes where you push it, so you can hover beside a window o
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/takeoff.jpg" alt="Taking off from the home rooftop"><br><b>Lift</b><br>Straight up off the pad, thrusters lit.</td>
-<td width="50%"><img src="docs/images/overdrive.jpg" alt="Banking hard over the park at 643 km/h"><br><b>Overdrive</b><br>Keep holding boost and the suit breaks into overdrive with a shockwave.</td>
+<td width="50%" valign="top"><img src="docs/images/takeoff.jpg" alt="Taking off from the home rooftop"><br><b>Lift</b><br>Straight up off the pad, thrusters lit.</td>
+<td width="50%" valign="top"><img src="docs/images/overdrive.jpg" alt="Banking hard over the park at 643 km/h"><br><b>Overdrive</b><br>Keep holding boost and the suit breaks into overdrive with a shockwave.</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/images/street.jpg" alt="Hovering between buildings above an avenue"><br><b>Thread</b><br>Drop between the buildings and follow the avenues.</td>
-<td width="50%"><img src="docs/images/landing.jpg" alt="Landing on one knee in a burst of sparks"><br><b>Land</b><br>Touch down softly, or hold descend all the way for the one-knee version.</td>
+<td width="50%" valign="top"><img src="docs/images/street.jpg" alt="Hovering between buildings above an avenue"><br><b>Thread</b><br>Drop between the buildings and follow the avenues.</td>
+<td width="50%" valign="top"><img src="docs/images/landing.jpg" alt="Landing on one knee in a burst of sparks"><br><b>Land</b><br>Touch down softly, or hold descend all the way for the one-knee version.</td>
 </tr>
 </table>
 
@@ -51,8 +51,8 @@ At low speed the suit goes where you push it, so you can hover beside a window o
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/halo.jpg" alt="Hovering near the ring tower at golden hour"></td>
-<td width="50%"><img src="docs/images/combat.jpg" alt="Fighting training drones, with target markers and an incoming bolt"></td>
+<td width="50%" valign="top"><img src="docs/images/halo.jpg" alt="Hovering near the ring tower at golden hour"></td>
+<td width="50%" valign="top"><img src="docs/images/combat.jpg" alt="Fighting training drones, with target markers and an incoming bolt"></td>
 </tr>
 <tr>
 <td valign="top"><h3>Free Flight</h3>The whole city, no enemies and unlimited energy. No timer, no score. Go and look at things.</td>
@@ -106,8 +106,8 @@ An original waterfront city of 328 blocks, with a river, a park and a far bank t
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/bridge.jpg" alt="The suspension bridge over the river"></td>
-<td width="50%"><img src="docs/images/park.jpg" alt="The park, its glass conservatory and long evening shadows"></td>
+<td width="50%" valign="top"><img src="docs/images/bridge.jpg" alt="The suspension bridge over the river"></td>
+<td width="50%" valign="top"><img src="docs/images/park.jpg" alt="The park, its glass conservatory and long evening shadows"></td>
 </tr>
 </table>
 
@@ -163,7 +163,7 @@ Keys can be changed in **Settings › Controls**. Gamepad controls are mapped bu
 
 ## Install and play
 
-There is no ready-made download yet, so for now you build the app yourself. It takes three commands.
+There is no ready-made download yet, so for now you build the app yourself. It only takes a few commands.
 
 **1. Get the tools.** Install [Godot 4.8](https://godotengine.org/download), open it once, and add the macOS export template from **Editor › Manage Export Templates**.
 
