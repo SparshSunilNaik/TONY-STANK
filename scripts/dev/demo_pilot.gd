@@ -10,6 +10,7 @@ var player: Player
 var rig: CameraRig
 var out := ""
 var frame_log := {}
+var gpu_log := {}
 var _bucket := ""
 var _skip := 0
 
@@ -22,6 +23,7 @@ func _ready() -> void:
 	session.weapons.external_control = true
 	out = Game.args.get("out", OS.get_user_data_dir() + "/captures")
 	DirAccess.make_dir_recursive_absolute(out)
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
 
 func _process(dt: float) -> void:
@@ -29,6 +31,7 @@ func _process(dt: float) -> void:
 		_skip -= 1
 	elif _bucket != "":
 		frame_log[_bucket].append(dt * 1000.0)
+		gpu_log[_bucket].append(RenderingServer.viewport_get_measured_render_time_gpu(get_viewport().get_viewport_rid()))
 
 
 ## Starts timing frames under a label. Skips the first few after a change.
@@ -37,6 +40,7 @@ func measure(label: String) -> void:
 	_skip = 20
 	if label != "" and not frame_log.has(label):
 		frame_log[label] = PackedFloat32Array()
+		gpu_log[label] = PackedFloat32Array()
 
 
 func report() -> void:
@@ -48,8 +52,15 @@ func report() -> void:
 		var sum := 0.0
 		for v in a:
 			sum += v
-		print("PERF %-20s frames=%d avg=%.1f fps  median=%.2f ms  p99=%.2f ms  worst=%.2f ms" % [
-			k, a.size(), 1000.0 * a.size() / sum, a[a.size() / 2], a[int(a.size() * 0.99)], a[-1]])
+		print("PERF %-20s frames=%d avg=%.1f fps  median=%.2f ms  p99=%.2f ms  worst=%.2f ms  gpu=%.2f ms" % [
+			k, a.size(), 1000.0 * a.size() / sum, a[a.size() / 2], a[int(a.size() * 0.99)], a[-1], _mean(gpu_log[k])])
+
+
+func _mean(a: PackedFloat32Array) -> float:
+	var s := 0.0
+	for v in a:
+		s += v
+	return s / maxf(a.size(), 1.0)
 
 
 func shot(file: String) -> void:
