@@ -8,7 +8,7 @@ if grep -E "SCRIPT ERROR|Parse Error|Failed to load" "$OUT/import.log"; then ech
 suites=("$@"); [ $# -eq 0 ] && suites=($(cd tests && ls test_*.tscn | sed 's/.tscn//'))
 pids=()
 for s in "${suites[@]}"; do
-  "$GODOT" --headless --path . --fixed-fps 120 "res://tests/$s.tscn" > "$OUT/$s.log" 2>&1 & pids+=($!)
+  timeout 60 "$GODOT" --headless --path . --fixed-fps 120 "res://tests/$s.tscn" > "$OUT/$s.log" 2>&1 & pids+=($!)
 done
 rc=0; i=0
 for s in "${suites[@]}"; do
