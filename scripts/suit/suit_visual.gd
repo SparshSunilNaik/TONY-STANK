@@ -60,6 +60,7 @@ var _time := 0.0
 var _core_light: OmniLight3D
 var _boot_light: OmniLight3D
 var _hand_lights := {}
+var _lean: LeanSuit
 static var _cache := {}
 
 
@@ -88,7 +89,7 @@ func equip(id: String) -> void:
 	var d := SuitBuilder.design(id)
 	energy_color = d.energy
 	material = ShaderMaterial.new()
-	material.shader = preload("res://shaders/armor.gdshader")
+	material.shader = Lean.shader(preload("res://shaders/armor.gdshader"))
 	body = Node3D.new()
 	add_child(body)
 	body.scale = Vector3.ONE * (d.scale as float)
@@ -113,16 +114,27 @@ func equip(id: String) -> void:
 				parent = joints[spec[0] + (side if spec[0] in SuitBuilder.SIDED else "")]
 			parent.add_child(n)
 			joints[j + side] = n
+			if Lean.on:
+				continue
 			var mi := MeshInstance3D.new()
 			mi.mesh = meshes[j + side]
 			mi.material_override = material
-			mi.layers = LAYER_HIDDEN_FP if j in ["head", "chest", "spine", "hips", "wing"] else LAYER_BODY
+			mi.layers = LAYER_HIDDEN_FP if is_torso(j) else LAYER_BODY
 			n.add_child(mi)
+	if Lean.on:
+		_lean = LeanSuit.new()
+		body.add_child(_lean)
+		_lean.setup(id, meshes, joints, body)
+		_lean.use_material(material)
 	_add_flames(d)
 	_core_light = _light(joints["chest"], Vector3(0, 0.15, -0.42 * d.bulk), 1.6)
 	_boot_light = _light(body, Vector3(0, -0.35, 0), 9.0)
 	for s: String in ["r", "l"]:
 		_hand_lights[s] = _light(joints["hand_" + s], Vector3(0, -0.06, 0.25), 11.0)
+
+
+static func is_torso(joint: String) -> bool:
+	return joint.trim_suffix("_r").trim_suffix("_l") in ["head", "chest", "spine", "hips", "wing"]
 
 
 func _light(parent: Node3D, pos: Vector3, reach: float) -> OmniLight3D:
@@ -153,12 +165,12 @@ func _flame(id: String, parent: Node3D, pos: Vector3, dir: Vector3, radius: floa
 	m.top_radius = radius
 	m.bottom_radius = radius * 0.35
 	m.height = length
-	m.radial_segments = 14
-	m.rings = 6
+	m.radial_segments = 8 if Lean.on else 14
+	m.rings = 3 if Lean.on else 6
 	m.cap_top = false
 	m.cap_bottom = false
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/flame.gdshader")
+	mat.shader = Lean.shader(preload("res://shaders/flame.gdshader"))
 	mat.set_shader_parameter("tint", energy_color)
 	mat.set_shader_parameter("seed", randf())
 	var holder := Node3D.new()
@@ -201,6 +213,8 @@ func _process(dt: float) -> void:
 		_blend_to(_sided(POSES[display_pose]), 5.0, dt)
 		_breathe(1.0)
 	_update_lights(dt)
+	if _lean:
+		_lean.follow()
 
 
 # --- Animation -------------------------------------------------------------

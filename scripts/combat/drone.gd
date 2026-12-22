@@ -73,7 +73,7 @@ func _build() -> void:
 			r.block(Vector3(cos(q), 0, sin(q)) * 0.18, Vector3(0.34, 0.02, 0.06), shell, 4.0, Vector3(0, -rad_to_deg(q), 0))
 		_meshes.rotor = r.commit()
 	_mat = ShaderMaterial.new()
-	_mat.shader = preload("res://shaders/armor.gdshader")
+	_mat.shader = Lean.shader(preload("res://shaders/armor.gdshader"))
 	_body = MeshInstance3D.new()
 	_body.mesh = _meshes.body
 	_body.material_override = _mat

@@ -37,7 +37,7 @@ var _flash_mat_dirty := false
 
 
 func _ready() -> void:
-	sky_mat.shader = preload("res://shaders/sky.gdshader")
+	sky_mat.shader = Lean.shader(preload("res://shaders/sky.gdshader"))
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
 	sky.radiance_size = Sky.RADIANCE_SIZE_256
@@ -45,6 +45,8 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	if Lean.on:   # stands in for the warm bounce light Forward+ finds between towers
+		env.ambient_light_sky_contribution = 0.55
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
@@ -78,11 +80,15 @@ func apply_quality() -> void:
 	RenderingServer.directional_soft_shadow_filter_set_quality([RenderingServer.SHADOW_QUALITY_HARD, RenderingServer.SHADOW_QUALITY_SOFT_LOW, RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM][q])
 	sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS][q]
 	sun.directional_shadow_max_distance = [320.0, 650.0, 950.0][q]
+	if Lean.on:   # every split draws its casters again
+		sun.directional_shadow_mode = [DirectionalLight3D.SHADOW_ORTHOGONAL, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS, DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS][q]
+		sun.directional_shadow_max_distance = [220.0, 320.0, 480.0][q]
 	sun.directional_shadow_split_1 = 0.022
 	sun.directional_shadow_split_2 = 0.10
 	sun.directional_shadow_split_3 = 0.36
 	var level := int(Settings.get_value("quality"))
 	env.ssao_enabled = level >= 2
+	env.glow_enabled = not Lean.on or level >= 2   # bloom costs about 5 ms on the CPU
 	env.ssao_radius = 2.2
 	env.ssao_intensity = 1.6
 	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW, true, 0.5, 2, 150.0, 400.0)
@@ -117,6 +123,7 @@ func _set_mix(a: Dictionary, b: Dictionary, k: float) -> void:
 	sky_mat.set_shader_parameter("sun_tint", sun.light_color)
 	sky_mat.set_shader_parameter("sun_glow", glow_amt)
 	env.fog_light_color = m.call("fog")
+	env.ambient_light_color = m.call("haze")
 	sky_mat.set_shader_parameter("ground", m.call("fog"))
 	env.fog_density = m.call("density")
 	env.fog_sun_scatter = 0.18 * glow_amt

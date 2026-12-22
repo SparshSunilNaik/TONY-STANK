@@ -17,7 +17,7 @@ func _ready() -> void:
 	env.background_mode = Environment.BG_SKY
 	var sky := Sky.new()
 	var sm := ShaderMaterial.new()
-	sm.shader = preload("res://shaders/sky.gdshader")
+	sm.shader = Lean.shader(preload("res://shaders/sky.gdshader"))
 	var p: Dictionary = Atmosphere.PRESETS.blue
 	for k: Array in [["zenith", "zenith"], ["horizon", "horizon"], ["haze", "haze"], ["cloud_lit", "lit"], ["cloud_dark", "dark"], ["ground", "fog"]]:
 		sm.set_shader_parameter(k[0], p[k[1]])
@@ -32,7 +32,7 @@ func _ready() -> void:
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.tonemap_exposure = 1.25
-	env.glow_enabled = true
+	env.glow_enabled = not Lean.on or int(Settings.get_value("quality")) >= 2
 	env.glow_intensity = 0.7
 	env.glow_hdr_threshold = 1.0
 	env.fog_enabled = true
@@ -130,7 +130,7 @@ func _room() -> void:
 	var mi := MeshInstance3D.new()
 	mi.mesh = m.to_mesh()
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/facade.gdshader")
+	mat.shader = Lean.shader(preload("res://shaders/facade.gdshader"))
 	mi.material_override = mat
 	add_child(mi)
 
@@ -159,14 +159,15 @@ func _spot(at: Vector3, target: Vector3, c: Color, energy: float, angle: float) 
 	s.light_energy = energy
 	s.spot_angle = angle
 	s.spot_range = 13.0
-	s.shadow_enabled = true
+	# Every shadowed light draws the room again, so lean mode keeps the key light only.
+	s.shadow_enabled = not Lean.on or energy == 15.0
 
 
 func _panel(at: Vector3, size: Vector2, kind: int, yaw: float) -> void:
 	var q := QuadMesh.new()
 	q.size = size
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/holo.gdshader")
+	mat.shader = Lean.shader(preload("res://shaders/holo.gdshader"))
 	mat.set_shader_parameter("kind", kind)
 	mat.set_shader_parameter("tint", Color(0.45, 0.68, 1.0) if kind == 2 else Color(1.0, 0.58, 0.28))
 	var mi := MeshInstance3D.new()

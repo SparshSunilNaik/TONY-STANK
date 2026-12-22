@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/space.gdshaderinc"
 // Streets drawn from world position: asphalt, lane paint, crossings, lamp pools.
 global uniform float city_night;
 global uniform float city_wet;
@@ -49,4 +50,6 @@ void fragment() {
 	vec2 lq2 = vec2(abs(abs(d.y) - road.y), (fract(p.x / 31.0) - 0.5) * 31.0);
 	float pool = exp(-dot(lq, lq) * 0.011) + exp(-dot(lq2, lq2) * 0.014);
 	EMISSION = vec3(1.0, 0.66, 0.34) * pool * smoothstep(0.3, 1.0, city_night) * 0.30 * (0.35 + c * 6.0);
+	ALBEDO = to_output(ALBEDO);
+	EMISSION = to_output(EMISSION);
 }

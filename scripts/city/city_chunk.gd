@@ -4,6 +4,7 @@ extends RefCounted
 ## collision boxes. Runs on a worker thread; CityWorld turns it into nodes.
 
 var block := Vector2i.ZERO
+var landmark := false            # park and named towers keep full detail at any distance
 var mesh := CityMesh.new()      # buildings, always drawn
 var props := CityMesh.new()     # roof clutter and street furniture, near only
 var boxes: Array[Array] = []    # [Transform3D, size]
@@ -24,6 +25,7 @@ func generate(b: Vector2i) -> void:
 	var c := CityPlan.block_centre(b)
 	var size := CityPlan.PITCH - CityPlan.ROAD * 2.0
 	var k := CityPlan.kind(b)
+	landmark = k != CityPlan.Kind.NORMAL
 	if k == CityPlan.Kind.PARK:
 		_park(c)
 		return

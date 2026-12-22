@@ -81,13 +81,15 @@ func _show(t: String) -> void:
 			q.tooltip_text = "Sets the options below"
 			_toggle("Fullscreen", "fullscreen", func(on: bool) -> void: Game.set_window_option("fullscreen", on))
 			_choice("Window size", "window_size", ["Small", "Medium", "Large"], func(i: int) -> void: Game.set_window_option("window_size", i))
-			_slider("Render scale", "render_scale", 0.5, 1.0)
+			_slider("Render scale", "render_scale", 0.35 if Lean.on else 0.5, 1.0)
 			_choice("Shadows", "shadow_quality", ["Low", "Medium", "High"])
 			_choice("Anti-aliasing", "anti_aliasing", ["Off", "FXAA", "MSAA 2x", "TAA"])
 			_slider("Effects density", "effects_density", 0.2, 1.0)
 			_slider("Draw distance", "draw_distance", 0.4, 1.5)
 			_toggle("Vertical sync", "vsync")
 			_toggle("Show frame rate", "show_fps")
+			if Lean.on:
+				_body.add_child(UIKit.label("This build draws on the processor. If it feels slow, choose Low, then lower Render scale or use a smaller window.", 16, UIKit.DIM))
 		"Audio":
 			_slider("Master", "vol_master", 0.0, 1.0)
 			_slider("Effects", "vol_effects", 0.0, 1.0)

@@ -1,5 +1,8 @@
 shader_type spatial;
+#include "res://shaders/space.gdshaderinc"
+#ifndef CPU_RENDER
 render_mode cull_disabled;
+#endif
 // Vertex-coloured armor. UV2 = metallic/roughness, UV.x = emission.
 uniform float glow = 1.0;
 uniform float wet = 0.0;
@@ -15,7 +18,11 @@ float noise(vec3 x) {
 void vertex() { local_pos = VERTEX; }
 void fragment() {
 	if (fade > 0.0 && fract(52.98 * fract(dot(FRAGCOORD.xy, vec2(0.0671, 0.00584)))) < fade) { discard; }
+#ifdef CPU_RENDER
+	float n = 0.5;
+#else
 	float n = noise(local_pos * 38.0);
+#endif
 	ALBEDO = COLOR.rgb * mix(0.94, 1.04, n);
 	METALLIC = UV2.x;
 	ROUGHNESS = clamp(UV2.y + (n - 0.5) * 0.10 - wet * 0.18, 0.06, 1.0);
@@ -24,4 +31,6 @@ void fragment() {
 	RIM = 0.55;
 	RIM_TINT = 0.35;
 	EMISSION = COLOR.rgb * UV.x * glow;
+	ALBEDO = to_output(ALBEDO);
+	EMISSION = to_output(EMISSION);
 }
