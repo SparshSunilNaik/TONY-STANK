@@ -134,12 +134,12 @@ func _set_mix(a: Dictionary, b: Dictionary, k: float) -> void:
 
 func _make_rain() -> void:
 	_rain = GPUParticles3D.new()
-	_rain.amount = 3200
+	_rain.amount = 5200
 	_rain.lifetime = 0.8
 	_rain.visibility_aabb = AABB(Vector3(-50, -50, -50), Vector3(100, 100, 100))
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(26, 14, 26)
+	pm.emission_box_extents = Vector3(20, 11, 20)
 	pm.direction = Vector3(0.1, -1, 0.05)
 	pm.spread = 2.0
 	pm.initial_velocity_min = 34.0
@@ -147,14 +147,17 @@ func _make_rain() -> void:
 	pm.particle_flag_align_y = true
 	_rain.process_material = pm
 	var q := QuadMesh.new()
-	q.size = Vector2(0.018, 0.95)
+	q.size = Vector2(0.011, 0.7)
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.albedo_color = Color(0.75, 0.83, 0.92, 0.26)
+	m.albedo_color = Color(0.78, 0.86, 0.95, 0.34)
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	m.billboard_keep_scale = true
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA
+	m.distance_fade_min_distance = 1.5
+	m.distance_fade_max_distance = 6.0
 	q.material = m
 	_rain.draw_pass_1 = q
 	_rain.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

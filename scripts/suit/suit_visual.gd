@@ -30,7 +30,7 @@ const HERO := {"hips": Vector3(-20, 0, 0), "spine": Vector3(-20, -8, 0), "chest"
 	"hand_l": Vector3(14, 0, 0), "thigh_r": Vector3(34, -6, 10), "knee_r": Vector3(-124, 0, 0), "foot_r": Vector3(-34, 0, 0),
 	"thigh_l": Vector3(98, 10, -16), "knee_l": Vector3(-92, 0, 0), "foot_l": Vector3(14, 0, 0), "wing_r": Vector3(0, 0, 88), "wing_l": Vector3(0, 0, -88)}
 
-const LAYER_BODY := 1
+const LAYER_BODY := 4     # suits have their own layers so the camera can fill-light them
 const LAYER_HIDDEN_FP := 2  # head and torso, culled by the helmet camera
 
 var suit_id := ""

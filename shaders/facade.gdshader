@@ -63,7 +63,7 @@ void fragment() {
 		float r = h1(cell + seed * 17.3);
 		float r2 = h1(cell.yx + seed * 5.1 + 3.0);
 		float floor_on = step(0.80, h1(vec2(cell.y, seed * 9.0)));  // whole lit office floors
-		float chance = mix(0.05, 0.42, city_night) * mix(0.6, 1.3, fract(seed * 7.7)) + floor_on * 0.25 * city_night;
+		float chance = mix(0.05, 0.25, city_night) * mix(0.35, 1.45, fract(seed * 7.7)) + floor_on * 0.30 * city_night;
 		float lit = step(1.0 - chance, r);
 		if (style > 5.5) { lit = step(0.35, r); chance = 0.65; }
 		// Masonry relief: shaded reveals and sills, faded with distance.
@@ -89,7 +89,7 @@ void fragment() {
 		METALLIC = m * glass_metal;
 		ROUGHNESS = mix(mix(0.88, 0.5, city_wet), mix(0.07, 0.20, far), m);
 		SPECULAR = 0.5;
-		EMISSION = warm * on * mix(0.35, 2.0, city_night) * (style > 5.5 ? 1.2 : 1.0);
+		EMISSION = warm * on * mix(0.45, 1.0, r2) * mix(0.35, 1.25, city_night) * (style > 5.5 ? 1.2 : 1.0);
 		// Panes are never perfectly coplanar, which breaks up reflections.
 		vec2 tilt = (vec2(r, r2) - 0.5) * 0.035 * m * detail * step(0.3, glass_metal);
 		NORMAL = normalize(NORMAL + vec3(tilt, 0.0));

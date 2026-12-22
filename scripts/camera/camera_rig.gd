@@ -39,6 +39,15 @@ func _ready() -> void:
 	camera.fov = _fov
 	add_child(camera)
 	camera.make_current()
+	# Soft key on the suit only, so it never sinks into a silhouette at night.
+	var fill := OmniLight3D.new()
+	fill.light_cull_mask = SuitVisual.LAYER_BODY | SuitVisual.LAYER_HIDDEN_FP
+	fill.light_color = Color(0.86, 0.90, 1.0)
+	fill.light_energy = 0.9
+	fill.light_specular = 0.8
+	fill.omni_range = 16.0
+	fill.position = Vector3(-1.6, 1.8, 0.4)
+	camera.add_child(fill)
 
 
 func bind(p: Player, v: SuitVisual) -> void:
