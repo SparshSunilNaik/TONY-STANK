@@ -91,9 +91,44 @@ func build(on_progress: Callable) -> void:
 	hud.prewarm = 6
 	for i in 8:
 		await get_tree().process_frame
+	if Lean.on:
+		await _warm_shaders()
 	bolts.clear()
 	Sfx.play("startup", 0.8)
 	visual.set_flame_levels(0.0, 0.0)
+
+
+## A software renderer compiles each shader the first time it is drawn, which
+## can take half a second. Draw one of everything behind the loading fade.
+func _warm_shaders() -> void:
+	var sky := atmosphere.current
+	var cam := Camera3D.new()
+	cam.far = 16000.0
+	add_child(cam)
+	var drone: Drone = null
+	if mode == Game.Mode.TRAINING:
+		drone = Drone.new()
+		drone.process_mode = Node.PROCESS_MODE_DISABLED
+		add_child(drone)
+	for id: String in ["storm", sky]:
+		atmosphere.apply(id, true)
+		for v: Array in [[player.global_position + Vector3(0, 2, 6), 0.0], [Vector3(-59, 14, 260), 0.0], [Vector3(-200, 60, -330), 1.0], [Vector3(700, 300, 700), 1.1], [Vector3(1150, 12, 700), 0.7]]:
+			cam.global_transform = Transform3D(Basis(Vector3.UP, v[1]), v[0])
+			cam.make_current()
+			fx.prewarm(cam.global_transform * Vector3(0, 0, -8))
+			if drone:
+				drone.global_position = cam.global_transform * Vector3(2, 0, -9)
+			for i in 3:
+				await get_tree().process_frame
+	rig.camera.make_current()
+	cam.queue_free()
+	if drone:
+		drone.queue_free()
+	rig.set_view(CameraRig.View.HELMET)
+	for i in 3:
+		await get_tree().process_frame
+	rig.set_view(CameraRig.View.CHASE)
+	await get_tree().process_frame
 
 
 func _start_training() -> void:
