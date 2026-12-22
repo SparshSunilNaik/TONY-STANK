@@ -94,7 +94,7 @@ def exports(dll):
     return out
 
 
-def build_adapter(tools, mesa):
+def build_adapters(tools, mesa):
     work = tools / "shim"
     work.mkdir(exist_ok=True)
     lines = ["LIBRARY opengl32.dll", "EXPORTS"]
@@ -105,7 +105,9 @@ def build_adapter(tools, mesa):
     env = {**os.environ, "ZIG_GLOBAL_CACHE_DIR": str(tools / "zigcache"), "ZIG_LOCAL_CACHE_DIR": str(tools / "zigcache")}
     subprocess.run([zig, "cc", "-target", "x86_64-windows-gnu", "-shared", "-O2", "-s", "-o", work / "opengl32.dll",
                     HERE / "opengl32_shim.c", work / "opengl32.def"], check=True, env=env)
-    return work / "opengl32.dll"
+    subprocess.run([zig, "cc", "-target", "x86_64-windows-gnu", "-shared", "-O2", "-s", "-o", work / "nvapi64.dll",
+                    HERE / "nvapi_stub.c"], check=True, env=env)
+    return work / "opengl32.dll", work / "nvapi64.dll"
 
 
 def godot(tools, *args):
@@ -143,14 +145,15 @@ def main():
         (tools / "mesa").mkdir(exist_ok=True)
         subprocess.run([r"C:\Windows\System32\tar.exe", "-xf", dl / "mesa.7z", "-C", tools / "mesa"], check=True)
 
-    adapter = build_adapter(tools, mesa)
+    adapters = build_adapters(tools, mesa)
     stage = out / "TONY STANK"
     if stage.exists():
         shutil.rmtree(stage)
     stage.mkdir(parents=True)
     godot(tools, "--import")
     godot(tools, "--export-release", "Windows CPU", str(stage / "TONY STANK.exe"))
-    shutil.copy2(adapter, stage / "opengl32.dll")
+    for dll in adapters:
+        shutil.copy2(dll, stage)
     shutil.copy2(mesa / "opengl32.dll", stage / "mesagl32.dll")
     shutil.copy2(mesa / "libgallium_wgl.dll", stage)
     shutil.copy2(HERE / "PLAYER_README.txt", stage / "README.txt")
