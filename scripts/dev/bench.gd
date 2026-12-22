@@ -31,7 +31,7 @@ func _process(_dt: float) -> void:
 	if _on and _last > 0:
 		samples.append((now - _last) / 1000.0)
 	if _last > 0 and now - _last > 90000:   # hitches, usually a shader compiling
-		print("HITCH %d ms at %.1f s frame %d mode %d" % [(now - _last) / 1000, now / 1e6, Engine.get_process_frames(), Game.mode])
+		print("HITCH %d ms at %.1f s mode %d%s" % [(now - _last) / 1000, now / 1e6, Game.mode, "" if _on else " (between samples)"])
 	_last = now
 	if _steer.is_valid():
 		_steer.call()

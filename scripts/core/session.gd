@@ -105,6 +105,11 @@ func _warm_shaders() -> void:
 	var cam := Camera3D.new()
 	cam.far = 16000.0
 	add_child(cam)
+	# Surfaces lit by a thruster or a pulse use a second version of each shader.
+	var lamp := OmniLight3D.new()
+	lamp.omni_range = 120.0
+	lamp.light_energy = 0.1
+	cam.add_child(lamp)
 	var drone: Drone = null
 	if mode == Game.Mode.TRAINING:
 		drone = Drone.new()
@@ -118,8 +123,10 @@ func _warm_shaders() -> void:
 			fx.prewarm(cam.global_transform * Vector3(0, 0, -8))
 			if drone:
 				drone.global_position = cam.global_transform * Vector3(2, 0, -9)
-			for i in 3:
-				await get_tree().process_frame
+			for lit: bool in [true, false]:
+				lamp.visible = lit
+				for i in 2:
+					await get_tree().process_frame
 	rig.camera.make_current()
 	cam.queue_free()
 	if drone:
