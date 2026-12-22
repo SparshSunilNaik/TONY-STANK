@@ -4,8 +4,8 @@ extends Node3D
 ## environment.
 
 const PRESETS := {
-	"golden": {"title": "Golden hour", "sun": Vector2(11.0, 238.0), "sun_color": Color(1.0, 0.66, 0.36), "energy": 2.5, "zenith": Color(0.12, 0.27, 0.54), "horizon": Color(0.95, 0.66, 0.44),
-		"haze": Color(0.84, 0.52, 0.38), "lit": Color(1.0, 0.70, 0.48), "dark": Color(0.40, 0.32, 0.40), "cover": 0.50, "stars": 0.0, "night": 0.22, "fog": Color(0.80, 0.60, 0.50), "density": 0.00017, "ambient": 0.9, "wet": 0.0, "rain": 0.0, "exposure": 1.0},
+	"golden": {"title": "Golden hour", "sun": Vector2(11.0, 238.0), "sun_color": Color(1.0, 0.66, 0.36), "energy": 3.6, "zenith": Color(0.08, 0.27, 0.60), "horizon": Color(0.96, 0.72, 0.50),
+		"haze": Color(0.88, 0.62, 0.46), "lit": Color(1.0, 0.70, 0.48), "dark": Color(0.40, 0.32, 0.40), "cover": 0.50, "stars": 0.0, "night": 0.22, "fog": Color(0.72, 0.62, 0.60), "density": 0.00011, "ambient": 0.72, "wet": 0.0, "rain": 0.0, "exposure": 1.0},
 	"sunrise": {"title": "Sunrise", "sun": Vector2(8.0, 78.0), "sun_color": Color(1.0, 0.70, 0.52), "energy": 2.0, "zenith": Color(0.24, 0.36, 0.60), "horizon": Color(0.98, 0.70, 0.62),
 		"haze": Color(0.86, 0.64, 0.64), "lit": Color(1.0, 0.78, 0.70), "dark": Color(0.48, 0.42, 0.54), "cover": 0.42, "stars": 0.05, "night": 0.25, "fog": Color(0.86, 0.68, 0.66), "density": 0.00042, "ambient": 1.0, "wet": 0.0, "rain": 0.0, "exposure": 1.0},
 	"day": {"title": "Clear day", "sun": Vector2(48.0, 215.0), "sun_color": Color(1.0, 0.95, 0.86), "energy": 2.7, "zenith": Color(0.14, 0.34, 0.68), "horizon": Color(0.66, 0.79, 0.90),
@@ -57,7 +57,7 @@ func _ready() -> void:
 	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.12
-	env.adjustment_contrast = 1.06
+	env.adjustment_contrast = 1.12
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)

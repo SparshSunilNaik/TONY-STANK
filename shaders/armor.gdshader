@@ -21,5 +21,7 @@ void fragment() {
 	ROUGHNESS = clamp(UV2.y + (n - 0.5) * 0.10 - wet * 0.18, 0.06, 1.0);
 	CLEARCOAT = 0.55 * step(0.3, UV2.x);
 	CLEARCOAT_ROUGHNESS = 0.12;
+	RIM = 0.55;
+	RIM_TINT = 0.35;
 	EMISSION = COLOR.rgb * UV.x * glow;
 }
