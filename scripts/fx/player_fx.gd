@@ -23,7 +23,7 @@ func setup(p: Player, v: SuitVisual) -> void:
 	visual = v
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	process_priority = 5
-	_trail_mat.shader = preload("res://shaders/trail.gdshader")
+	_trail_mat.shader = Lean.shader(preload("res://shaders/trail.gdshader"))
 	var mi := MeshInstance3D.new()
 	mi.mesh = _trail_mesh
 	mi.material_override = _trail_mat
@@ -176,7 +176,7 @@ func ring(at: Vector3, axis: Vector3, radius: float, life: float, color: Color, 
 	t.rings = 48
 	t.ring_segments = 6
 	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/shock.gdshader")
+	m.shader = Lean.shader(preload("res://shaders/shock.gdshader"))
 	m.set_shader_parameter("tint", color * strength)
 	var mi := MeshInstance3D.new()
 	mi.mesh = t

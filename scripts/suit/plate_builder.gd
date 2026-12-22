@@ -47,6 +47,9 @@ static func point(profile: Array, ang: float, t: float, lift := 0.0) -> Vector3:
 
 ## Closed limb core.
 func loft(profile: Array, mat: Array, segs := 20, rows := 8, cap := true) -> void:
+	if Lean.on:
+		segs = maxi(8, segs / 2)
+		rows = maxi(2, rows / 2)
 	var rings: Array[PackedVector3Array] = []
 	for j in rows + 1:
 		var ring := PackedVector3Array()
@@ -78,14 +81,19 @@ func plate(profile: Array, a0: float, a1: float, t0: float, t1: float, lift: flo
 		girth = maxf(girth, (r[3] + r[4]) * 0.5)
 	var bu := clampf(bevel / (girth * absf(a1 - a0)), 0.0, 0.2)
 	var bv := clampf(bevel / maxf(length * absf(t1 - t0), 0.001), 0.0, 0.2)
-	var us := [0.0, 0.0, bu]
+	if Lean.on:
+		nu = maxi(2, roundi(nu * 0.45))
+		nv = maxi(1, roundi(nv * 0.45))
+	# Lean plates drop the vertical lip and keep the sloped bevel.
+	var lip := [] if Lean.on else [0.0]
+	var us := [0.0] + lip + [bu]
 	for i in range(1, nu):
 		us.append(lerpf(bu, 1.0 - bu, float(i) / nu))
-	us.append_array([1.0 - bu, 1.0, 1.0])
-	var vs := [0.0, 0.0, bv]
+	us.append_array([1.0 - bu, 1.0] + ([] if Lean.on else [1.0]))
+	var vs := [0.0] + lip + [bv]
 	for i in range(1, nv):
 		vs.append(lerpf(bv, 1.0 - bv, float(i) / nv))
-	vs.append_array([1.0 - bv, 1.0, 1.0])
+	vs.append_array([1.0 - bv, 1.0] + ([] if Lean.on else [1.0]))
 	var last_u := us.size() - 1
 	var last_v := vs.size() - 1
 	var grid: Array[PackedVector3Array] = []
@@ -102,7 +110,7 @@ func plate(profile: Array, a0: float, a1: float, t0: float, t1: float, lift: flo
 			var h := lift
 			if i == 0 or j == 0 or i == last_u or j == last_v:
 				h = -0.004
-			elif i == 1 or j == 1 or i == last_u - 1 or j == last_v - 1:
+			elif not Lean.on and (i == 1 or j == 1 or i == last_u - 1 or j == last_v - 1):
 				h = lift - bevel * 0.8
 			row.append(point(profile, ang, clampf(tt, 0.0, 1.0), h))
 		grid.append(row)
@@ -115,6 +123,8 @@ func plate(profile: Array, a0: float, a1: float, t0: float, t1: float, lift: flo
 ## Rounded box, optionally oriented.
 func block(centre: Vector3, size: Vector3, mat: Array, e := 5.0, rot := Vector3.ZERO, shrink_top := 1.0,
 		shrink_bottom := 1.0, segs := 16) -> void:
+	if Lean.on:
+		segs = 8 if maxf(size.x, maxf(size.y, size.z)) > 0.06 else 4
 	var h := size.y * 0.5
 	var b := minf(h, minf(size.x, size.z) * 0.5) * 0.28
 	var bx := size.x * 0.5
@@ -124,6 +134,11 @@ func block(centre: Vector3, size: Vector3, mat: Array, e := 5.0, rot := Vector3.
 		[-h + b, 0.0, 0.0, bx * shrink_bottom, bz * shrink_bottom, e],
 		[h - b, 0.0, 0.0, bx * shrink_top, bz * shrink_top, e],
 		[h, 0.0, 0.0, bx * shrink_top - b, bz * shrink_top - b, e]]
+	if Lean.on:
+		rows = [rows[1], rows[2]]
+		rows[0][0] = -h
+		rows[1][0] = h
+	var last := rows.size() - 1
 	var basis := Basis.from_euler(rot * (PI / 180.0))
 	var rings: Array[PackedVector3Array] = []
 	for r: Array in rows:
@@ -134,11 +149,11 @@ func block(centre: Vector3, size: Vector3, mat: Array, e := 5.0, rot := Vector3.
 			ring.append(centre + basis * Vector3(
 				signf(sin(a)) * pow(absf(sin(a)), p) * r[3], r[0], -signf(cos(a)) * pow(absf(cos(a)), p) * r[4]))
 		rings.append(ring)
-	for j in 3:
+	for j in last:
 		for i in segs:
 			var k := (i + 1) % segs
 			_quad(rings[j][i], rings[j][k], rings[j + 1][k], rings[j + 1][i], mat, centre)
-	for e2 in [0, 3]:
+	for e2: int in [0, last]:
 		var c := centre + basis * Vector3(0, rows[e2][0], 0)
 		for i in segs:
 			_tri(rings[e2][i], rings[e2][(i + 1) % segs], c, mat, centre)
@@ -147,6 +162,8 @@ func block(centre: Vector3, size: Vector3, mat: Array, e := 5.0, rot := Vector3.
 ## Cylinder, cone or nozzle along `axis`. r0 at the base, r1 at the tip.
 func tube(base: Vector3, axis: Vector3, r0: float, r1: float, mat: Array, segs := 18, hollow := 0.0,
 		inner: Array = []) -> void:
+	if Lean.on:
+		segs = maxi(6, segs / 2)
 	var y := axis.normalized()
 	var x := y.cross(Vector3(0.31, 0.77, 0.55)).normalized()
 	var z := x.cross(y)
@@ -220,6 +237,12 @@ func commit() -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	if n > 0:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	if Lean.on and n > 0:
+		var st := SurfaceTool.new()   # shared corners are transformed once
+		st.create_from(mesh, 0)
+		st.index()
+		st.optimize_indices_for_cache()
+		return st.commit()
 	return mesh
 
 

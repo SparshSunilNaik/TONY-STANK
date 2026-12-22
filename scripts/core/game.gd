@@ -16,6 +16,7 @@ func _enter_tree() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.trim_prefix("--").split("=", true, 1)
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	Lean.detect(args.has("cpu"))
 
 
 func _ready() -> void:
@@ -74,6 +75,7 @@ func apply_graphics() -> void:
 	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
 	vp.msaa_3d = Viewport.MSAA_2X if aa == 2 else Viewport.MSAA_DISABLED
 	vp.use_taa = aa == 3
+	vp.use_occlusion_culling = Lean.on
 	var unlocked := args.has("unlocked")
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if bool(Settings.get_value("vsync")) and not unlocked else DisplayServer.VSYNC_DISABLED)
 	_cap()

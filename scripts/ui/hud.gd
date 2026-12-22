@@ -38,7 +38,7 @@ func _ready() -> void:
 	_streaks.mouse_filter = MOUSE_FILTER_IGNORE
 	_streaks.show_behind_parent = true
 	var m := ShaderMaterial.new()
-	m.shader = preload("res://shaders/streaks.gdshader")
+	m.shader = Lean.shader(preload("res://shaders/streaks.gdshader"))
 	_streaks.material = m
 	add_child(_streaks)
 	Game.toast.connect(func(t: String, s: float) -> void:
