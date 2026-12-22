@@ -6,6 +6,7 @@
 
 ![Version 0.1.0](https://img.shields.io/badge/version-0.1.0-F2934B?style=flat-square)
 ![macOS on Apple Silicon](https://img.shields.io/badge/macOS-Apple_Silicon-1F3FA8?style=flat-square&logo=apple&logoColor=white)
+![Windows x64, drawn on the CPU](https://img.shields.io/badge/Windows_x64-CPU_rendered-8C4A2F?style=flat-square)
 ![Made with Godot 4.8](https://img.shields.io/badge/made_with-Godot_4.8-478CBF?style=flat-square&logo=godotengine&logoColor=white)
 ![Offline, single player](https://img.shields.io/badge/offline-single_player-3A3F5C?style=flat-square)
 
@@ -163,7 +164,9 @@ Keys can be changed in **Settings › Controls**. Gamepad controls are mapped bu
 
 ## Install and play
 
-There is no ready-made download yet, so for now you build the app yourself. It only takes a few commands.
+TONY STANK runs on macOS, and on 64-bit Windows without needing a graphics card. There is no ready-made download yet, so for now you build it yourself. It only takes a few commands.
+
+### macOS
 
 **1. Get the tools.** Install [Godot 4.8](https://godotengine.org/download), open it once, and add the macOS export template from **Editor › Manage Export Templates**.
 
@@ -180,6 +183,29 @@ godot --headless --path . --export-release "macOS" "build/TONY STANK.app"
 
 > [!NOTE]
 > The app is not notarized by Apple. If a copy reaches your Mac over the internet, macOS will block it the first time. If you trust where it came from, allow it in **System Settings › Privacy & Security**.
+
+### Windows, without a graphics card
+
+The Windows version draws everything on the processor. It is the same game, engine and flight code, rendered through [Mesa LLVMpipe](https://docs.mesa3d.org/drivers/llvmpipe.html) with lighter geometry, shadows and glow.
+
+**1. Build it.** You need Git and Python 3.10 or newer.
+
+```bat
+git clone https://github.com/SparshSunilNaik/TONY-STANK.git
+cd TONY-STANK
+python ports\windows-cpu\build.py
+```
+
+The script downloads pinned, checksum-verified tools into a `toolchain` folder beside the repository. It installs nothing on the system.
+
+**2. Extract it.** Unpack all of `build\windows-cpu\TONY-STANK-v0.1.0-windows-x64-cpu.zip`. The game needs the files next to it.
+
+**3. Fly.** Open **TONY STANK.exe** and choose **Free Flight**. If it feels slow, choose **Low** in **Settings › Graphics**, then lower **Render scale** or use a smaller window.
+
+> [!NOTE]
+> The game is not digitally signed, so Windows SmartScreen may warn the first time. Continue only if you built it yourself or trust where it came from.
+
+[How the CPU renderer works and why it was chosen](ports/windows-cpu/FEASIBILITY.md)
 
 <details>
 <summary><b>Run from source, run the tests, or regenerate the sounds</b></summary>
@@ -199,38 +225,25 @@ python3 tools/synth_audio.py            # regenerate the sound files
 | `scripts/city`, `scripts/world` | The city, skies and hangar |
 | `scripts/combat` | Weapons, drones and training waves |
 | `scripts/ui`, `scripts/camera`, `scripts/audio` | Menus, HUD, views and sound |
+| `ports/windows-cpu` | Windows build script and CPU rendering notes |
 | `tests` | Automated tests |
 
 </details>
 
-### Windows, without a graphics card
-
-The `port/windows-cpu` branch builds a Windows 10/11 x64 version that draws everything on the processor. It is the same game, engine and flight code, rendered through [Mesa LLVMpipe](https://docs.mesa3d.org/drivers/llvmpipe.html) with lighter geometry, shadows and glow. On a Windows PC with Python 3.10 or newer:
-
-```bat
-git clone -b port/windows-cpu https://github.com/SparshSunilNaik/TONY-STANK.git
-cd TONY-STANK
-python ports\windows-cpu\build.py
-```
-
-The script downloads pinned, checksum-verified tools into a `toolchain` folder beside the repository and installs nothing. The result is `build\windows-cpu\TONY-STANK-v0.1.0-windows-x64-cpu.zip`: extract all of it and open **TONY STANK.exe**. It is unsigned, so SmartScreen may warn on first launch.
-
-On an Intel Core i7-13700HX the default Low preset averages 31 to 41 fps in flight and combat, drawn at 800 × 450 and enlarged to a 1600 × 900 window. Higher settings run below 30 fps. A 17-minute run finished without errors.
-
-[How it works, and how the renderer was chosen](ports/windows-cpu/FEASIBILITY.md)
-
 ## System requirements
 
-| | |
-|:--|:--|
-| **Tested on** | MacBook Air M4, 24 GB memory, macOS 27.2 |
-| **Should also run on** | Other Apple Silicon Macs. Not tested |
-| **Intel Macs** | Included in the app, but not tested |
-| **Windows** | CPU-rendered build on the `port/windows-cpu` branch. Tested on one Windows 11 PC (Intel Core i7-13700HX, 16 GB) |
-| **Disk space** | About 145 MB for the app |
-| **Internet** | Not needed to play |
+| | macOS | Windows |
+|:--|:--|:--|
+| **Tested on** | MacBook Air M4, 24 GB memory, macOS 27.2 | One laptop: Intel Core i7-13700HX, 16 GB memory, Windows 11 |
+| **Not tested** | Other Apple Silicon Macs. Intel Macs, though the app includes them | Windows 10 and other processors. Fewer cores will be slower |
+| **Graphics** | Drawn by the GPU | Drawn by the CPU. No graphics card needed |
+| **Free memory** | Not measured | About 1.5 GB |
+| **Disk space** | About 145 MB | About 170 MB |
+| **Internet** | Not needed to play | Not needed to play |
 
 ## Performance
+
+### macOS
 
 Measured in the built app on the M4 MacBook Air above, using the default Medium settings. The display limits the game to 60 frames per second, so 60 is the ceiling here.
 
@@ -242,9 +255,25 @@ Measured in the built app on the M4 MacBook Air above, using the default Medium 
 
 A steady 60 fps is about 16.7 ms per frame. At full speed an occasional frame takes longer, up to 31 ms in these runs. Each sample lasted from under a second to about twelve seconds, so they say nothing about heat or long sessions.
 
+### Windows, on the CPU
+
+Measured in the packaged game on the laptop above, using the default Low settings. The city is drawn at 800 × 450 and enlarged to a 1600 × 900 window. Menus and HUD stay sharp.
+
+| Scene | Average | Slowest 1% of frames |
+|:--|:-:|:-:|
+| Street flight | 39.5 fps | 30 ms |
+| Over the dense city | 38.1 fps | 33 ms |
+| Training combat | 34.7 fps | 33 ms |
+| Overdrive across the city | 33.2 fps | 34 ms |
+| Midnight | 32.6 fps | 34 ms |
+| Thunderstorm | 30.9 fps | 36 ms |
+| With the flock | 30.8 fps | 36 ms |
+
+These are averages over ten seconds, not a locked 30. Medium runs at about 25–30 fps and High at about 14. A 17-minute run finished without errors or slowing down. Temperatures were not measured. [All measurements](ports/windows-cpu/FEASIBILITY.md#final-measurements)
+
 ## Tests
 
-All **79 checks pass** in version 0.1.0. The Windows branch adds 19 for the CPU renderer, and all 98 pass on macOS and Windows.
+All **98 checks pass** on both macOS and Windows.
 
 | Area | Checks | Covers |
 |:--|:-:|:--|
@@ -252,13 +281,16 @@ All **79 checks pass** in version 0.1.0. The Windows branch adds 19 for the CPU 
 | City | 8 | City generation, rooftops, overdrive runs into downtown |
 | Combat | 18 | Pulse, lance, drones, waves |
 | Whole game | 22 | Menus, both modes, pausing, suits, cameras, flock, settings, key changes |
+| CPU rendering | 19 | Same city, collisions, traffic and armor shapes as the full renderer |
 
-The built app was also launched and flown by a scripted pilot, from takeoff to landing and through a training wave.
+Both built games were also launched and flown by a scripted pilot, from takeoff to landing and through a training wave.
 
 ## Known limitations
 
-- Testing so far has relied on automated checks and a scripted pilot. Mouse and trackpad feel, sound balance, fullscreen and long sessions still need more time in human hands.
+- Most testing has relied on automated checks and a scripted pilot. Mouse and trackpad feel, sound balance, fullscreen and long sessions still need more time in human hands.
 - Gamepads and Intel Macs are untested. Windows has been tested on one PC.
+- On Windows the city looks softer than on a Mac. Sun shadows and glow appear only on High, and street detail and traffic are drawn only nearby.
+- On Windows, Free Flight takes about ten seconds to load. The first menu and the first call to the flock can each cause a brief stall.
 - Traffic does not cross the bridge.
 - The low edges around rooftops are not solid.
 - The hangar is a backdrop for the menu. You cannot walk around in it.
@@ -272,6 +304,7 @@ The armors, city, drones, sounds and music are original and generated by code in
 | Third-party work | By | License |
 |:--|:--|:--|
 | [Godot Engine](https://godotengine.org) | Juan Linietsky, Ariel Manzur and Godot contributors | [MIT](https://godotengine.org/license) |
+| [Mesa 3D](https://mesa3d.org) with [LLVM](https://llvm.org), in the Windows build | Mesa and LLVM contributors | [MIT and others](https://docs.mesa3d.org/license.html), [Apache 2.0 with LLVM exceptions](https://llvm.org/LICENSE.txt) |
 | [Chakra Petch](https://fonts.google.com/specimen/Chakra+Petch) typeface | Cadson Demak | [SIL Open Font License 1.1](assets/fonts/ChakraPetch-OFL.txt) |
 
 Every image on this page is a real capture from the game. Some are cropped, and the title and shading on the top banner were added afterward.
