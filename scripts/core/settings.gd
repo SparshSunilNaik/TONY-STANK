@@ -63,6 +63,14 @@ const PRESETS := {
 	2: {"render_scale": 1.0, "shadow_quality": 2, "effects_density": 1.0, "draw_distance": 1.0, "anti_aliasing": 2},
 }
 
+## The same three steps for software rendering, where resolution, bloom and
+## shadow layers all come out of one frame budget.
+const LEAN_PRESETS := {
+	0: {"render_scale": 0.55, "shadow_quality": 0, "effects_density": 0.4, "draw_distance": 0.6, "anti_aliasing": 0},
+	1: {"render_scale": 0.75, "shadow_quality": 0, "effects_density": 0.6, "draw_distance": 0.8, "anti_aliasing": 0},
+	2: {"render_scale": 1.0, "shadow_quality": 1, "effects_density": 1.0, "draw_distance": 1.0, "anti_aliasing": 0},
+}
+
 var path := DEFAULT_PATH
 var values := DEFAULTS.duplicate()
 var bindings := {}  # action -> int keycode or "mN", overriding the first default
@@ -89,8 +97,9 @@ func set_value(key: String, value: Variant, save := true) -> void:
 
 func apply_preset(q: int) -> void:
 	values["quality"] = q
-	for k: String in PRESETS[q]:
-		values[k] = PRESETS[q][k]
+	var preset: Dictionary = (LEAN_PRESETS if Lean.on else PRESETS)[q]
+	for k: String in preset:
+		values[k] = preset[k]
 	save_to_disk()
 	changed.emit()
 

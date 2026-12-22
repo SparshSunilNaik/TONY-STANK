@@ -88,6 +88,7 @@ func apply_quality() -> void:
 	sun.directional_shadow_split_3 = 0.36
 	var level := int(Settings.get_value("quality"))
 	env.ssao_enabled = level >= 2
+	env.glow_enabled = not Lean.on or level >= 2   # bloom costs about 5 ms on the CPU
 	env.ssao_radius = 2.2
 	env.ssao_intensity = 1.6
 	RenderingServer.environment_set_ssao_quality(RenderingServer.ENV_SSAO_QUALITY_LOW, true, 0.5, 2, 150.0, 400.0)

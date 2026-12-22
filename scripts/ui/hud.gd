@@ -89,7 +89,7 @@ func _draw() -> void:
 		for i in 5:
 			draw_rect(Rect2(Vector2.ONE * i * 9, size - Vector2.ONE * i * 18), Color(WARN, _hurt * 0.22 * (1.0 - i / 5.0)), false, 9.0)
 	if bool(Settings.get_value("show_fps")):
-		_text(Vector2(size.x - 24, 34), "%d fps" % Engine.get_frames_per_second(), 17, Color(INK, 0.8), HORIZONTAL_ALIGNMENT_RIGHT)
+		_text(Vector2(size.x - 24, 34), "%d fps%s" % [Engine.get_frames_per_second(), "   3D at %d × %d" % [Game.internal_size().x, Game.internal_size().y] if Lean.on else ""], 17, Color(INK, 0.8), HORIZONTAL_ALIGNMENT_RIGHT)
 
 
 func _text(at: Vector2, s: String, px: int, col := INK, align := HORIZONTAL_ALIGNMENT_LEFT, font: Font = UIKit.semi) -> void:

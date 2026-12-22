@@ -88,6 +88,8 @@ func _show(t: String) -> void:
 			_slider("Draw distance", "draw_distance", 0.4, 1.5)
 			_toggle("Vertical sync", "vsync")
 			_toggle("Show frame rate", "show_fps")
+			if Lean.on:
+				_body.add_child(UIKit.label("This build draws on the processor. If it feels slow, choose Low, then lower Render scale or use a smaller window.", 16, UIKit.DIM))
 		"Audio":
 			_slider("Master", "vol_master", 0.0, 1.0)
 			_slider("Effects", "vol_effects", 0.0, 1.0)
