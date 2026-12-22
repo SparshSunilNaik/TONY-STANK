@@ -22,6 +22,10 @@ func _ready() -> void:
 	_note.position.y -= 90
 	_note.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	_fade.add_child(_note)
+	if Game.args.get("demo") == "bench":
+		var b := Bench.new()
+		b.main = self
+		add_child(b)
 	var direct: String = Game.args.get("mode", "")
 	if direct != "":
 		start(Game.Mode.TRAINING if direct == "training" else Game.Mode.FREE_FLIGHT)
@@ -68,7 +72,7 @@ func start(mode: Game.Mode) -> void:
 	if not Game.args.has("demo") and not Game.headless:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	_busy = false
-	if Game.args.has("demo"):
+	if Game.args.has("demo") and Game.args.demo != "bench":
 		var d := DemoPilot.new()
 		d.session = session
 		add_child(d)
