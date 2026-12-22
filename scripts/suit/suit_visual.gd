@@ -67,6 +67,9 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	if suit_id == "":
 		equip("kestrel")
+	if player:
+		heading = player.look_yaw
+		player.respawned.connect(func() -> void: heading = player.look_yaw)
 
 
 func equip(id: String) -> void:

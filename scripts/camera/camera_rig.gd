@@ -35,7 +35,7 @@ func _ready() -> void:
 	top_level = true
 	_probe.radius = 0.28
 	camera.near = 0.06
-	camera.far = 9000.0
+	camera.far = 16000.0
 	camera.fov = _fov
 	add_child(camera)
 	camera.make_current()
