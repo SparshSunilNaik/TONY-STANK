@@ -15,6 +15,7 @@ var c := PackedColorArray()
 var uv := PackedVector2Array()
 var uv2 := PackedVector2Array()
 var idx := PackedInt32Array()
+var bulk := PackedInt32Array()    # lean mode: [first index, end] pairs of the main volumes
 
 
 func quad(a: Vector3, b: Vector3, cc: Vector3, d: Vector3, nm: Vector3, col: Color, style: int, uw: float, vh: float, seed: float) -> void:
@@ -38,6 +39,7 @@ func prism(poly: PackedVector2Array, y0: float, y1: float, style: int, col: Colo
 		top.append((p - centre).rotated(twist) * top_scale + centre)
 	var floors := maxf(1.0, roundf((y1 - y0) / cell.y))
 	var m := poly.size()
+	var first := idx.size()
 	for i in m:
 		var j := (i + 1) % m
 		var a := Vector3(poly[i].x, y0, poly[i].y)
@@ -57,7 +59,16 @@ func prism(poly: PackedVector2Array, y0: float, y1: float, style: int, col: Colo
 			uv2.append(Vector2(seed, 0))
 		for i in range(1, m - 1):
 			idx.append_array([o, o + i + 1, o + i])
+	if Lean.on and y1 - y0 > 4.0 and _span(poly) > 7.0:
+		bulk.append_array([first, idx.size()])
 	return top
+
+
+static func _span(poly: PackedVector2Array) -> float:
+	var r := Rect2(poly[0], Vector2.ZERO)
+	for p in poly:
+		r = r.expand(p)
+	return minf(r.size.x, r.size.y)
 
 
 func box(centre: Vector3, size: Vector3, style: int, col: Color, seed := 0.0, yaw := 0.0) -> void:
@@ -75,6 +86,12 @@ func beam(a: Vector3, b: Vector3, w: float, col: Color, style := METAL) -> void:
 		var p: Vector3 = cs[i]
 		var q: Vector3 = cs[(i + 1) % 4]
 		var nm := ((p + q) * 0.5).normalized()
+		if Lean.on:   # one winding, chosen to face outward
+			if (q - p).cross(b - a).dot(nm) > 0.0:
+				quad(a + p, a + q, b + q, b + p, nm, col, style, 1, 1, 0)
+			else:
+				quad(a + q, a + p, b + p, b + q, nm, col, style, 1, 1, 0)
+			continue
 		quad(a + p, a + q, b + q, b + p, nm, col, style, 1, 1, 0)
 		# Emit both windings: beams are thin and this keeps them simple.
 		var o := v.size() - 4
@@ -96,11 +113,40 @@ static func chamfer(x: float, z: float, w: float, d: float, cut: float) -> Packe
 
 
 static func ngon(x: float, z: float, r: float, sides: int, phase := 0.0) -> PackedVector2Array:
+	sides = Lean.sides(sides)
 	var out := PackedVector2Array()
 	for i in sides:
 		var a := -TAU * i / sides + phase
 		out.append(Vector2(x + cos(a) * r, z + sin(a) * r))
 	return out
+
+
+## Lean mode: just the main volumes, or everything else.
+func part(main: bool) -> ArrayMesh:
+	var out := CityMesh.new()
+	var spans := bulk
+	if not main:   # the gaps between the main volumes
+		spans = PackedInt32Array([0])
+		spans.append_array(bulk)
+		spans.append(idx.size())
+	for i in range(0, spans.size(), 2):
+		var span := idx.slice(spans[i], spans[i + 1])
+		if span.is_empty():
+			continue
+		var lo := span[0]
+		var hi := lo
+		for k in span:
+			lo = mini(lo, k)
+			hi = maxi(hi, k)
+		var shift := out.v.size() - lo
+		out.v.append_array(v.slice(lo, hi + 1))
+		out.n.append_array(n.slice(lo, hi + 1))
+		out.c.append_array(c.slice(lo, hi + 1))
+		out.uv.append_array(uv.slice(lo, hi + 1))
+		out.uv2.append_array(uv2.slice(lo, hi + 1))
+		for k in span:
+			out.idx.append(k + shift)
+	return out.to_mesh()
 
 
 func to_mesh() -> ArrayMesh:

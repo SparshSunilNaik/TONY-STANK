@@ -1,5 +1,6 @@
 #!/bin/bash
 # Runs every headless suite in parallel. Usage: GODOT=/path/to/Godot tests/run.sh [suite...]
+# CPU=1 runs them in the software-rendering configuration of the Windows port.
 cd "$(dirname "$0")/.." || exit 1
 GODOT="${GODOT:-$HOME/Documents/TONY-STANK-Tools/editor/Godot.app/Contents/MacOS/Godot}"
 OUT="$(mktemp -d)"
@@ -8,7 +9,7 @@ if grep -E "SCRIPT ERROR|Parse Error|Failed to load" "$OUT/import.log"; then ech
 suites=("$@"); [ $# -eq 0 ] && suites=($(cd tests && ls test_*.tscn | sed 's/.tscn//'))
 pids=()
 for s in "${suites[@]}"; do
-  timeout 60 "$GODOT" --headless --path . --fixed-fps 120 "res://tests/$s.tscn" > "$OUT/$s.log" 2>&1 & pids+=($!)
+  timeout 60 "$GODOT" --headless --path . --fixed-fps 120 "res://tests/$s.tscn" -- ${CPU:+--cpu} > "$OUT/$s.log" 2>&1 & pids+=($!)
 done
 rc=0; i=0
 for s in "${suites[@]}"; do

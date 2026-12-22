@@ -15,10 +15,17 @@ var _fliers: Array[Dictionary] = []
 var _clock := 0.0
 var building_count := 0
 var _task := -1
+var _cars: LeanTraffic
+
+# Lean mode view distances in metres, before the draw distance setting.
+const LEAN_NEAR := 420.0
+const LEAN_PROPS := 260.0
+const LEAN_TREES := 190.0
+const LEAN_LAMPS := 450.0
 
 
 func build() -> void:
-	facade.shader = preload("res://shaders/facade.gdshader")
+	facade.shader = Lean.shader(preload("res://shaders/facade.gdshader"))
 	var blocks := CityPlan.blocks()
 	for b in blocks:
 		var c := CityChunk.new()
@@ -34,9 +41,12 @@ func build() -> void:
 	var trees: Array[Transform3D] = []
 	var beacons: Array[Vector3] = []
 	var steam: Array[Vector3] = []
+	var walls: Array = []
 	for i in _chunks.size():
 		var c := _chunks[i]
 		_add_chunk(c)
+		if Lean.on:
+			walls.append_array(c.boxes)
 		beacons.append_array(c.beacons)
 		steam.append_array(c.steam)
 		if i % 24 == 0:
@@ -51,6 +61,9 @@ func build() -> void:
 	_clouds()
 	_distant_skyline()
 	_aircraft()
+	if Lean.on:
+		_occluders(walls)
+		_split_blocks()
 	_chunks.clear()
 	apply_settings()
 	Settings.changed.connect(apply_settings)
@@ -73,11 +86,15 @@ func apply_settings() -> void:
 	var k := float(Settings.get_value("draw_distance"))
 	for e in _far_nodes:
 		(e[0] as GeometryInstance3D).visibility_range_end = e[1] * k
+		if e.size() > 2:
+			(e[0] as GeometryInstance3D).visibility_range_begin = e[2] * k
 
 
 func _process(dt: float) -> void:
 	_clock += dt
 	RenderingServer.global_shader_parameter_set("traffic_clock", _clock)
+	if _cars:
+		_cars.update(_clock)
 	if _wheel:
 		_wheel.rotate_object_local(Vector3.BACK, dt * 0.05)
 	for f in _fliers:
@@ -93,14 +110,16 @@ func _process(dt: float) -> void:
 # --- Assembly helpers ------------------------------------------------------
 
 func _add_chunk(c: CityChunk) -> void:
-	if c.mesh.v.size() > 0:
+	if c.mesh.v.size() > 0 and (c.landmark or not Lean.on):
 		_mesh(c.mesh.to_mesh(), facade)
 	if c.props.v.size() > 0:
 		var p := _mesh(c.props.to_mesh(), facade)
-		_near(p, 750.0)
+		_near(p, LEAN_PROPS if Lean.on and not c.landmark else 750.0)
+		if Lean.on:
+			p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if not c.trees.is_empty():
 		var mm := _multi(_tree_mesh(), c.trees)
-		_near(mm, 1100.0)
+		_near(mm, LEAN_TREES if Lean.on else 1100.0)
 	_static_boxes(c.boxes, Player.LAYER_WORLD)
 	building_count += c.boxes.size()
 
@@ -114,10 +133,12 @@ func _mesh(m: Mesh, mat: Material) -> MeshInstance3D:
 	return mi
 
 
-func _near(g: GeometryInstance3D, dist: float) -> void:
+## Draws `g` only within `dist` metres (0 = no limit), and beyond `from`.
+func _near(g: GeometryInstance3D, dist: float, from := 0.0) -> void:
 	g.visibility_range_end = dist
+	g.visibility_range_begin = from
 	g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
-	_far_nodes.append([g, dist])
+	_far_nodes.append([g, dist, from])
 
 
 func _static_boxes(boxes: Array, layer: int) -> void:
@@ -132,6 +153,51 @@ func _static_boxes(boxes: Array, layer: int) -> void:
 		s.size = (b[1] as Vector3).max(Vector3.ONE * 0.05)
 		_shapes.append(s)
 		PhysicsServer3D.body_add_shape(body.get_rid(), s.get_rid(), b[0])
+
+
+## Lean mode: what costs time is setting up triangles that face the camera, so
+## blocks stay separate and hidden ones are skipped whole. The main volumes are
+## always drawn; ledges, slabs and bulkheads only nearby.
+func _split_blocks() -> void:
+	var groves := {}
+	for c in _chunks:
+		if not c.trees.is_empty():
+			groves.get_or_add(c.block / 2, []).append_array(c.trees)
+		if c.landmark or c.mesh.v.is_empty():
+			continue
+		_mesh(c.mesh.part(true), facade)
+		var detail := _mesh(c.mesh.part(false), facade)
+		detail.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_near(detail, LEAN_NEAR)
+	for g: Array in groves.values():   # simple crowns, hidden inside the full trees up close
+		var at: Array[Transform3D] = []
+		at.assign(g)
+		var hint := _multi(_tree_hint(), at)
+		hint.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_near(hint, 1300.0)
+
+
+## Lean mode: large collision boxes double as occluders, so blocks hidden behind
+## nearer towers are never submitted. The test runs on worker threads.
+func _occluders(boxes: Array) -> void:
+	var v := PackedVector3Array()
+	var ix := PackedInt32Array()
+	var cube := BoxMesh.new().get_mesh_arrays()
+	for b: Array in boxes:
+		var size := b[1] as Vector3
+		if size.y < 9.0 or minf(size.x, size.z) < 9.0:
+			continue
+		var x := (b[0] as Transform3D).scaled_local((size * 0.94).min(size - Vector3.ONE))   # stay inside the walls
+		var at := v.size()
+		v.append_array(x * (cube[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+		for k: int in cube[Mesh.ARRAY_INDEX]:
+			ix.append(at + k)
+	var shape := ArrayOccluder3D.new()
+	shape.set_arrays(v, ix)
+	var node := OccluderInstance3D.new()
+	node.name = "Occluders"
+	node.occluder = shape
+	add_child(node)
 
 
 func _multi(m: Mesh, xforms: Array[Transform3D], mat: Material = null, custom: PackedColorArray = [], colors: PackedColorArray = []) -> MultiMeshInstance3D:
@@ -156,7 +222,8 @@ func _multi(m: Mesh, xforms: Array[Transform3D], mat: Material = null, custom: P
 	return n
 
 
-## Simple coloured parts: [centre, size, id] boxes with the id in UV.x.
+## Simple coloured parts: [centre, size, id, top scale, faces to keep] boxes
+## with the id in UV.x.
 static func _kit(parts: Array) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -164,9 +231,15 @@ static func _kit(parts: Array) -> ArrayMesh:
 		var c: Vector3 = p[0]
 		var h: Vector3 = p[1] * 0.5
 		var top: float = p[3] if p.size() > 3 else 1.0
+		var keep: String = p[4] if p.size() > 4 else ""
 		for f: Array in [[Vector3.RIGHT, Vector3.BACK], [Vector3.LEFT, Vector3.FORWARD], [Vector3.UP, Vector3.LEFT],
 				[Vector3.DOWN, Vector3.RIGHT], [Vector3.BACK, Vector3.LEFT], [Vector3.FORWARD, Vector3.RIGHT]]:
 			var n: Vector3 = f[0]
+			match keep:   # leave out faces nobody sees
+				"top": if n == Vector3.DOWN: continue
+				"face": if n != Vector3.BACK: continue
+				"back": if n != Vector3.FORWARD: continue
+				"side": if absf(n[(p[1] as Vector3).max_axis_index()]) > 0.5: continue
 			var u: Vector3 = f[1]
 			var w := n.cross(u)
 			var q: Array[Vector3] = []
@@ -180,6 +253,8 @@ static func _kit(parts: Array) -> ArrayMesh:
 				st.set_normal(n)
 				st.set_uv(Vector2(p[2], 0))
 				st.add_vertex(q[i])
+	if Lean.on:
+		st.index()
 	return st.commit()
 
 
@@ -187,7 +262,7 @@ static func _kit(parts: Array) -> ArrayMesh:
 
 func _terrain() -> void:
 	var gm := ShaderMaterial.new()
-	gm.shader = preload("res://shaders/ground.gdshader")
+	gm.shader = Lean.shader(preload("res://shaders/ground.gdshader"))
 	gm.set_shader_parameter("pitch", CityPlan.PITCH)
 	gm.set_shader_parameter("road", CityPlan.ROAD)
 	gm.set_shader_parameter("origin", CityPlan.ORIGIN)
@@ -200,7 +275,7 @@ func _terrain() -> void:
 		slabs.append([Transform3D(Basis.IDENTITY, Vector3(c.x, -4, c.y)), b.size])
 	_static_boxes(slabs, Player.LAYER_WORLD)
 	var wm := ShaderMaterial.new()
-	wm.shader = preload("res://shaders/water.gdshader")
+	wm.shader = Lean.shader(preload("res://shaders/water.gdshader"))
 	var plane := PlaneMesh.new()
 	plane.size = Vector2(40000, 40000)
 	var w := _mesh(plane, wm)
@@ -259,13 +334,13 @@ func _bridge() -> void:
 				return lerpf(deck_y + 1.0, top, pow((x1 - x) / (x1 - t1), 1.35))
 			var k := (x - t0) / (t1 - t0) * 2.0 - 1.0
 			return lerpf(deck_y + 5.0, top, k * k)
-		var steps := 56
+		var steps := 28 if Lean.on else 56
 		for i in steps:
 			var a := lerpf(x0, x1, float(i) / steps)
 			var b := lerpf(x0, x1, float(i + 1) / steps)
 			m.beam(Vector3(a, cable.call(a), cz), Vector3(b, cable.call(b), cz), 0.75, steel, CityMesh.PLAIN)
 			m.beam(Vector3(a, deck_y, cz), Vector3(a, cable.call(a), cz), 0.16, steel, CityMesh.PLAIN)
-			if i % 2 == 0:
+			if i % 2 == 0 or Lean.on:
 				m.box(Vector3(a, cable.call(a) + 0.7, cz), Vector3(0.5, 0.5, 0.5), CityMesh.LIGHT, Color(1.0, 0.86, 0.62))
 	_mesh(m.to_mesh(), facade)
 	_static_boxes(solid, Player.LAYER_WORLD)
@@ -313,6 +388,7 @@ func _pier() -> void:
 # --- Street life -----------------------------------------------------------
 
 static var _tree_cache: ArrayMesh
+static var _hint_cache: ArrayMesh
 static func _tree_mesh() -> ArrayMesh:
 	if _tree_cache:
 		return _tree_cache
@@ -333,33 +409,71 @@ static func _tree_mesh() -> ArrayMesh:
 					st.set_normal(n)
 					st.set_color(col * lerpf(0.55, 1.15, n.y * 0.5 + 0.5))
 					st.add_vertex(q[k])
-	add.call(Vector3(0, 1.4, 0), Vector3(0.22, 1.7, 0.22), 3, 6, Color(0.17, 0.12, 0.08), 0.0)
-	add.call(Vector3(0, 4.6, 0), Vector3(2.3, 2.2, 2.3), 6, 9, Color(0.13, 0.20, 0.06), 0.13)
-	add.call(Vector3(1.1, 3.7, 0.6), Vector3(1.4, 1.2, 1.4), 5, 7, Color(0.11, 0.18, 0.05), 0.13)
-	add.call(Vector3(-0.9, 3.9, -0.8), Vector3(1.5, 1.3, 1.4), 5, 7, Color(0.12, 0.19, 0.06), 0.13)
+	if Lean.on:
+		add.call(Vector3(0, 1.4, 0), Vector3(0.26, 1.7, 0.26), 2, 3, Color(0.17, 0.12, 0.08), 0.0)
+		add.call(Vector3(0, 4.4, 0), Vector3(2.4, 2.3, 2.4), 4, 6, Color(0.13, 0.20, 0.06), 0.16)
+	else:
+		add.call(Vector3(0, 1.4, 0), Vector3(0.22, 1.7, 0.22), 3, 6, Color(0.17, 0.12, 0.08), 0.0)
+		add.call(Vector3(0, 4.6, 0), Vector3(2.3, 2.2, 2.3), 6, 9, Color(0.13, 0.20, 0.06), 0.13)
+		add.call(Vector3(1.1, 3.7, 0.6), Vector3(1.4, 1.2, 1.4), 5, 7, Color(0.11, 0.18, 0.05), 0.13)
+		add.call(Vector3(-0.9, 3.9, -0.8), Vector3(1.5, 1.3, 1.4), 5, 7, Color(0.12, 0.19, 0.06), 0.13)
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/foliage.gdshader")
+	mat.shader = Lean.shader(preload("res://shaders/foliage.gdshader"))
 	st.set_material(mat)
+	if Lean.on:
+		st.index()
 	_tree_cache = st.commit()
 	return _tree_cache
 
 
+## Distant tree for lean mode: a four-sided crown, eight triangles.
+static func _tree_hint() -> ArrayMesh:
+	if _hint_cache:
+		return _hint_cache
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var col := Color(0.13, 0.20, 0.06)
+	for p: Array in [[Vector3(0, 6.6, 0), 1.10], [Vector3(0, 1.6, 0), 0.6]]:
+		st.set_normal((p[0] as Vector3 - Vector3(0, 4.2, 0)).normalized())
+		st.set_color(col * (p[1] as float))
+		st.add_vertex(p[0])
+	for i in 4:
+		var d := Vector3(cos(i * PI / 2), 0, sin(i * PI / 2))
+		st.set_normal(d)
+		st.set_color(col * 0.85)
+		st.add_vertex(Vector3(0, 4.2, 0) + d * 2.2)
+	for i in 4:
+		var a := 2 + i
+		var b := 2 + (i + 1) % 4
+		for k: int in [0, a, b, 1, b, a]:
+			st.add_index(k)
+	st.set_material(_tree_mesh().surface_get_material(0))
+	_hint_cache = st.commit()
+	return _hint_cache
+
+
 func _street_furniture() -> void:
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/signal.gdshader")
+	mat.shader = Lean.shader(preload("res://shaders/signal.gdshader"))
 	var lamp := _kit([[Vector3(0, 3.8, 0), Vector3(0.16, 7.6, 0.16), 0], [Vector3(1.1, 7.6, 0), Vector3(2.4, 0.12, 0.12), 0], [Vector3(2.1, 7.48, 0), Vector3(0.75, 0.14, 0.32), 1]])
 	var light := _kit([[Vector3(0, 2.8, 0), Vector3(0.18, 5.6, 0.18), 0], [Vector3(2.3, 5.6, 0), Vector3(4.8, 0.14, 0.14), 0], [Vector3(4.2, 5.2, 0), Vector3(0.42, 1.25, 0.36), 0],
 		[Vector3(4.2, 5.58, 0.2), Vector3(0.27, 0.27, 0.06), 2], [Vector3(4.2, 5.2, 0.2), Vector3(0.27, 0.27, 0.06), 3], [Vector3(4.2, 4.82, 0.2), Vector3(0.27, 0.27, 0.06), 4]])
+	if Lean.on:
+		lamp = _kit([[Vector3(0, 3.8, 0), Vector3(0.18, 7.6, 0.18), 0, 1.0, "side"], [Vector3(1.1, 7.6, 0), Vector3(2.4, 0.14, 0.14), 0, 1.0, "side"], [Vector3(2.1, 7.48, 0), Vector3(0.75, 0.14, 0.32), 1]])
+		light = _kit([[Vector3(0, 2.8, 0), Vector3(0.2, 5.6, 0.2), 0, 1.0, "side"], [Vector3(2.3, 5.6, 0), Vector3(4.8, 0.16, 0.16), 0, 1.0, "side"], [Vector3(4.2, 5.2, 0), Vector3(0.42, 1.25, 0.36), 0, 1.0, "side"],
+			[Vector3(4.2, 5.58, 0.2), Vector3(0.27, 0.27, 0.06), 2, 1.0, "face"], [Vector3(4.2, 5.2, 0.2), Vector3(0.27, 0.27, 0.06), 3, 1.0, "face"], [Vector3(4.2, 4.82, 0.2), Vector3(0.27, 0.27, 0.06), 4, 1.0, "face"]])
 	var P := CityPlan.PITCH
-	# Grouped by 4x4 blocks so distant groups cull as a unit.
-	for gx in 4:
-		for gz in 4:
+	# Grouped by 4x4 blocks so distant groups cull as a unit. Lean mode draws
+	# fewer, so its groups are smaller.
+	var span := 2 if Lean.on else 4
+	for gx in CityPlan.COLS / span:
+		for gz in CityPlan.ROWS / span:
 			var lamps: Array[Transform3D] = []
 			var signals: Array[Transform3D] = []
 			var custom := PackedColorArray()
-			for bx in 4:
-				for bz in 4:
-					var b := Vector2i(gx * 4 + bx, gz * 4 + bz)
+			for bx in span:
+				for bz in span:
+					var b := Vector2i(gx * span + bx, gz * span + bz)
 					var o := CityPlan.ORIGIN + Vector2(b) * P
 					if CityPlan.kind(b) == CityPlan.Kind.PARK:
 						continue
@@ -371,18 +485,24 @@ func _street_furniture() -> void:
 					custom.append(Color(0.0, 0, 0))
 					signals.append(Transform3D(Basis(Vector3.UP, PI / 2), Vector3(o.x + CityPlan.ROAD.x + 0.9, 0.1, o.y + CityPlan.ROAD.y + 0.6)))
 					custom.append(Color(0.5, 0, 0))
+			if lamps.is_empty():
+				continue
 			for n: MultiMeshInstance3D in [_multi(lamp, lamps, mat), _multi(light, signals, mat, custom)]:
 				n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				_near(n, 900.0)
+				_near(n, LEAN_LAMPS if Lean.on else 900.0)
 
 
 func _traffic() -> void:
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/traffic.gdshader")
+	mat.shader = Lean.shader(preload("res://shaders/traffic.gdshader"))
 	var car := _kit([[Vector3(0, 0.62, 0), Vector3(1.85, 0.62, 4.5), 0], [Vector3(0, 1.16, 0.25), Vector3(1.66, 0.56, 2.4), 1, 0.80], [Vector3(0, 1.46, 0.25), Vector3(1.30, 0.06, 1.85), 0],
 		[Vector3(0.62, 0.70, -2.26), Vector3(0.42, 0.18, 0.05), 2], [Vector3(-0.62, 0.70, -2.26), Vector3(0.42, 0.18, 0.05), 2],
 		[Vector3(0.64, 0.74, 2.26), Vector3(0.42, 0.16, 0.05), 3], [Vector3(-0.64, 0.74, 2.26), Vector3(0.42, 0.16, 0.05), 3],
 		[Vector3(0, 0.32, -1.4), Vector3(1.88, 0.62, 0.66), 4], [Vector3(0, 0.32, 1.4), Vector3(1.88, 0.62, 0.66), 4]])
+	if Lean.on:
+		_cars = LeanTraffic.new()
+		car = _kit([[Vector3(0, 0.60, 0), Vector3(1.85, 0.80, 4.5), 0, 1.0, "top"], [Vector3(0, 1.22, 0.25), Vector3(1.60, 0.50, 2.3), 1, 0.80, "top"],
+			[Vector3(0, 0.70, -2.26), Vector3(1.60, 0.18, 0.05), 2, 1.0, "back"], [Vector3(0, 0.74, 2.26), Vector3(1.60, 0.16, 0.05), 3, 1.0, "face"]])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = CityPlan.SEED
 	var paints := [Color(0.75, 0.75, 0.76), Color(0.04, 0.04, 0.05), Color(0.30, 0.31, 0.33), Color(0.95, 0.62, 0.05), Color(0.95, 0.62, 0.05), Color(0.12, 0.18, 0.34), Color(0.40, 0.06, 0.05), Color(0.55, 0.52, 0.46)]
@@ -413,6 +533,9 @@ func _traffic() -> void:
 						xf.append(Transform3D(basis, start + right))
 						cu.append(Color(pitch, road_len, 0.0 if avenue else 0.5, b * pitch + slot))
 						co.append(paints[rng.randi() % paints.size()])
+		if _cars:
+			_cars.add(xf, cu, co)
+			return
 		if xf.is_empty():
 			return
 		var n := _multi(car, xf, mat, cu, co)
@@ -434,12 +557,14 @@ func _traffic() -> void:
 			run.call(false, i, 0, CityPlan.COLS - 2)  # stops short of the bridge ramp
 		else:
 			run.call(false, i, 0, CityPlan.COLS)
+	if _cars:
+		_cars.build(car, mat, self)
 
 
 func _beacons(at: Array[Vector3]) -> void:
 	var q := QuadMesh.new()
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/beacon.gdshader")
+	mat.shader = Lean.shader(preload("res://shaders/beacon.gdshader"))
 	var xf: Array[Transform3D] = []
 	var cu := PackedColorArray()
 	for i in at.size():
@@ -451,7 +576,7 @@ func _beacons(at: Array[Vector3]) -> void:
 
 
 func _steam(at: Array[Vector3]) -> void:
-	for i in mini(at.size(), 40):
+	for i in mini(at.size(), 14 if Lean.on else 40):
 		var g := GPUParticles3D.new()
 		g.amount = 14
 		g.lifetime = 4.5
@@ -494,7 +619,7 @@ func _clouds() -> void:
 			xf.append(Transform3D(Basis.from_scale(Vector3.ONE * s), p))
 			cu.append(Color(rng.randf(), 0, 0))
 	var mat := ShaderMaterial.new()
-	mat.shader = preload("res://shaders/cloud.gdshader")
+	mat.shader = Lean.shader(preload("res://shaders/cloud.gdshader"))
 	var n := _multi(QuadMesh.new(), xf, mat, cu)
 	n.name = "Clouds"
 	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -504,7 +629,10 @@ func _clouds() -> void:
 func _distant_skyline() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = CityPlan.SEED + 9
-	var m := CityMesh.new()
+	# Lean mode splits the ring into sectors so the view only pays for what it faces.
+	var sectors: Array[CityMesh] = []
+	for i in 10 if Lean.on else 1:
+		sectors.append(CityMesh.new())
 	for i in 640:
 		var a := rng.randf() * TAU
 		if absf(angle_difference(a, PI)) < 0.75:
@@ -513,14 +641,17 @@ func _distant_skyline() -> void:
 		var p := Vector3(cos(a) * r, 0, sin(a) * r)
 		var h := 26.0 + 190.0 * pow(rng.randf(), 3.0) * (0.5 + 0.5 * sin(a * 5.0 + 1.0)) + 22.0 * rng.randf()
 		var s := rng.randf_range(34, 90)
+		var m := sectors[int(a / TAU * sectors.size()) % sectors.size()]
 		m.box(Vector3(p.x, h * 0.5 - 2, p.z), Vector3(s, h, s * rng.randf_range(0.6, 1.4)), [CityMesh.PUNCHED, CityMesh.CURTAIN, CityMesh.PIERS][i % 3], CityChunk.WALLS[i % 7], rng.randf() * 50.0, rng.randf() * 3.0)
 	for i in 60:  # shoreline under the far towers
 		var a := TAU * i / 60.0
 		if absf(angle_difference(a, PI)) < 0.8:
 			continue
+		var m := sectors[int(a / TAU * sectors.size()) % sectors.size()]
 		m.box(Vector3(cos(a) * 4500, -2.0, sin(a) * 4500), Vector3(2700, 3.0, 520), CityMesh.PLAIN, Color(0.12, 0.13, 0.11), 0.0, -0.0 + a)
-	var n := _mesh(m.to_mesh(), facade)
-	n.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for m in sectors:
+		if not m.v.is_empty():
+			_mesh(m.to_mesh(), facade).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _aircraft() -> void:
