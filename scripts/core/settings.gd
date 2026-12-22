@@ -66,7 +66,7 @@ const PRESETS := {
 ## The same three steps for software rendering, where resolution, bloom and
 ## shadow layers all come out of one frame budget.
 const LEAN_PRESETS := {
-	0: {"render_scale": 0.55, "shadow_quality": 0, "effects_density": 0.4, "draw_distance": 0.6, "anti_aliasing": 0},
+	0: {"render_scale": 0.5, "shadow_quality": 0, "effects_density": 0.4, "draw_distance": 0.6, "anti_aliasing": 0},
 	1: {"render_scale": 0.75, "shadow_quality": 0, "effects_density": 0.6, "draw_distance": 0.8, "anti_aliasing": 0},
 	2: {"render_scale": 1.0, "shadow_quality": 1, "effects_density": 1.0, "draw_distance": 1.0, "anti_aliasing": 0},
 }
