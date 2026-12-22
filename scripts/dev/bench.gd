@@ -109,13 +109,13 @@ func scene(s: Session, id: String) -> void:
 					p.look_yaw = 0.0
 				p.global_position.y = lerpf(p.global_position.y, 16.0, 0.1)
 		"overdrive", "storm", "night", "helmet":   # full boost in a wide circle over the towers
-			_place(s, Vector3(700, 300, 700), 60)
+			_place(s, Vector3(490, 300, 0), 0)
 			if id == "helmet":
 				s.rig.set_view(CameraRig.View.HELMET)
 			p.cmd.move = Vector2(0, 1)
 			p.cmd.boost = true
 			_steer = func() -> void:
-				p.look_yaw = deg_to_rad(60.0 + (Time.get_ticks_msec() - t0) * 0.016)
+				_circle(p)
 				p.look_pitch = clampf((290.0 - p.global_position.y) * 0.004, -0.25, 0.25)
 		"dense":
 			_place(s, Vector3(120, 230, 560), 62, -12)
@@ -132,15 +132,22 @@ func scene(s: Session, id: String) -> void:
 				p.global_position.x = lerpf(p.global_position.x, c.x, 0.1)
 				p.global_position.y = lerpf(p.global_position.y, 224.0, 0.1)
 		"flock":
-			_place(s, Vector3(700, 300, 900), 50)
+			_place(s, Vector3(490, 300, 0), 0)
 			if s.flock.is_empty():
 				s.toggle_flock()
 			p.cmd.move = Vector2(0, 1)
-			_steer = func() -> void: p.look_yaw = deg_to_rad(50.0 + (Time.get_ticks_msec() - t0) * 0.012)
+			_steer = _circle.bind(p)
 		"combat":
 			await _until(func() -> bool: return s.training.area != Vector3.ZERO, 6.0)
 			_place(s, s.training.area + Vector3(0, 10, 120), 0)
 			_steer = _fight.bind(s)
+
+
+## Keeps `p` circling the middle of the island, so the city stays in view.
+func _circle(p: Player) -> void:
+	var out := Vector2(p.global_position.x + 60.0, p.global_position.z)
+	var dir := Vector2(out.y, -out.x).normalized() - out.normalized() * (out.length() - 550.0) / 250.0
+	p.look_yaw = lerp_angle(p.look_yaw, atan2(-dir.x, -dir.y), 0.2)
 
 
 func _fight(s: Session) -> void:
