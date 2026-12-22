@@ -210,14 +210,15 @@ func burst(at: Vector3, n: Vector3, size: float, color: Color) -> void:
 
 
 func dust(at: Vector3, size: float) -> void:
-	var g := _emitter(int(30 * size) + 6, 1.3, 2.0, Color(0.72, 0.66, 0.6, 0.20), 0.0)
+	var g := _emitter(int(30 * size) + 6, 1.3, 2.0, Color(0.58, 0.50, 0.45, 0.05), 0.0)
 	g.one_shot = true
 	g.explosiveness = 0.95
 	var pm := g.process_material as ParticleProcessMaterial
 	pm.direction = Vector3.UP
-	pm.spread = 88.0
+	pm.spread = 90.0
+	pm.flatness = 0.7
 	pm.initial_velocity_min = 2.0 * size
-	pm.initial_velocity_max = 8.0 * size
+	pm.initial_velocity_max = 13.0 * size
 	pm.damping_min = 5.0
 	pm.damping_max = 8.0
 	pm.gravity = Vector3(0, 0.5, 0)
@@ -230,6 +231,21 @@ func dust(at: Vector3, size: float) -> void:
 	ct.gradient = c
 	pm.color_ramp = ct
 	_go(g, at)
+
+
+## Draws every effect once behind the loading fade, so shaders are compiled
+## before the first boost rather than during it.
+func prewarm(at: Vector3) -> void:
+	ring(at, Vector3.UP, 2.0, 0.3, Color.WHITE, 0.1)
+	burst(at, Vector3.UP, 0.4, Color.WHITE)
+	dust(at, 0.3)
+	_spray.global_position = at
+	_spray.restart()
+	_spray.emitting = false
+	_trail_strength = 1.0
+	for i in 2:
+		for k in 4:
+			_history[i].append(at + Vector3(i, 0, k * 0.5))
 
 
 func _go(g: GPUParticles3D, at: Vector3) -> void:

@@ -109,7 +109,7 @@ func _physics_process(dt: float) -> void:
 	_phase += dt
 	var to := player.chest() - global_position if player else Vector3.INF
 	var dist := to.length()
-	if player and (dist < DETECT or health < max_health):
+	if player and (dist < DETECT * lerpf(0.45, 1.0, clampf(player.spec.loudness, 0.0, 1.0)) or health < max_health):
 		mode = Mode.ENGAGE
 	if dist > DETECT * 2.2:
 		mode = Mode.PATROL

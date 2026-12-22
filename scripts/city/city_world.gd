@@ -14,20 +14,22 @@ var _wheel: Node3D
 var _fliers: Array[Dictionary] = []
 var _clock := 0.0
 var building_count := 0
+var _task := -1
 
 
 func build() -> void:
 	facade.shader = preload("res://shaders/facade.gdshader")
 	var blocks := CityPlan.blocks()
-	_chunks.resize(blocks.size())
-	var task := WorkerThreadPool.add_group_task(func(i: int) -> void:
+	for b in blocks:
 		var c := CityChunk.new()
-		c.generate(blocks[i])
-		_chunks[i] = c, blocks.size())
-	while not WorkerThreadPool.is_group_task_completed(task):
-		progress.emit(0.6 * WorkerThreadPool.get_group_processed_element_count(task) / blocks.size())
+		c.block = b
+		_chunks.append(c)
+	_task = WorkerThreadPool.add_group_task(_generate_chunk, blocks.size())
+	while not WorkerThreadPool.is_group_task_completed(_task):
+		progress.emit(0.6 * WorkerThreadPool.get_group_processed_element_count(_task) / blocks.size())
 		await get_tree().process_frame
-	WorkerThreadPool.wait_for_group_task_completion(task)
+	WorkerThreadPool.wait_for_group_task_completion(_task)
+	_task = -1
 	_terrain()
 	var trees: Array[Transform3D] = []
 	var beacons: Array[Vector3] = []
@@ -54,6 +56,17 @@ func build() -> void:
 	Settings.changed.connect(apply_settings)
 	progress.emit(1.0)
 	ready_to_fly.emit()
+
+
+func _generate_chunk(i: int) -> void:
+	_chunks[i].generate(_chunks[i].block)
+
+
+## Quitting or leaving mid-load must not pull the arrays out from under workers.
+func _exit_tree() -> void:
+	if _task >= 0:
+		WorkerThreadPool.wait_for_group_task_completion(_task)
+		_task = -1
 
 
 func apply_settings() -> void:
