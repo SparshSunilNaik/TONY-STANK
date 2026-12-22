@@ -114,3 +114,27 @@ func run_basic() -> void:
 	await shot("09_helmet")
 	idle()
 	get_tree().quit()
+
+
+## Parks the camera at landmarks and vantage points.
+func run_city() -> void:
+	player.external_control = true
+	await wait(1.0)
+	await shot("01_pad")
+	var views := [["02_skyline_high", Vector3(620, 420, 520), 58, -18], ["03_street", Vector3(-1054 + 124 * 8 + 3, 6, 260), 0, 4], ["04_downtown", Vector3(120, 230, 560), 62, -8],
+		["05_park", Vector3(-200, 130, -330), 60, -22], ["06_bridge", Vector3(880, 60, -60), -62, -6], ["07_halo", Vector3(110, 240, -420), 10, -4],
+		["08_clouds", Vector3(-300, 760, 900), 20, -12], ["09_pier", Vector3(-1000, 60, 420), 48, -6], ["10_top", Vector3(-200, 900, 1100), 0, -45],
+		["11_roofs", Vector3(420, 60, 700), 40, -14], ["12_river", Vector3(1150, 20, 700), 40, 2]]
+	for v: Array in views:
+		player.global_position = v[1]
+		player.velocity = Vector3.ZERO
+		player._begin_flight()
+		player.reset_physics_interpolation()
+		look(v[2], v[3])
+		await wait(0.3)
+		measure(v[0])
+		await wait(0.5)
+		measure("")
+		await shot(v[0])
+	report()
+	get_tree().quit()
