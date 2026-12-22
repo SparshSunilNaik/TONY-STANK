@@ -176,6 +176,9 @@ func toggle_flock() -> void:
 		add_child(w)
 		w.set_spec(SuitCatalog.spec(id))
 		w.visual.equip(id)
+		if Lean.on:   # three suits' worth of thruster lights cost more than they show
+			for l: OmniLight3D in w.visual.find_children("*", "OmniLight3D", true, false):
+				l.omni_range = 0.01
 		w.global_position = player.global_position + Basis(Vector3.UP, player.look_yaw) * (w.slot * 4.0 + Vector3(0, 8, 24))
 		w.look_yaw = player.look_yaw
 		w.visual.heading = w.look_yaw
