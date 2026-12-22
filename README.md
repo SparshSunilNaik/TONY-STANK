@@ -203,6 +203,22 @@ python3 tools/synth_audio.py            # regenerate the sound files
 
 </details>
 
+### Windows, without a graphics card
+
+The `port/windows-cpu` branch builds a Windows 10/11 x64 version that draws everything on the processor. It is the same game, engine and flight code, rendered through [Mesa LLVMpipe](https://docs.mesa3d.org/drivers/llvmpipe.html) with lighter geometry, shadows and glow. On a Windows PC with Python 3.10 or newer:
+
+```bat
+git clone -b port/windows-cpu https://github.com/SparshSunilNaik/TONY-STANK.git
+cd TONY-STANK
+python ports\windows-cpu\build.py
+```
+
+The script downloads pinned, checksum-verified tools into a `toolchain` folder beside the repository and installs nothing. The result is `build\windows-cpu\TONY-STANK-v0.1.0-windows-x64-cpu.zip`: extract all of it and open **TONY STANK.exe**. It is unsigned, so SmartScreen may warn on first launch.
+
+On an Intel Core i7-13700HX the default Low preset averages 31 to 41 fps in flight and combat, drawn at 800 × 450 and enlarged to a 1600 × 900 window. Higher settings run below 30 fps. A 17-minute run finished without errors.
+
+[How it works, and how the renderer was chosen](ports/windows-cpu/FEASIBILITY.md)
+
 ## System requirements
 
 | | |
@@ -210,7 +226,7 @@ python3 tools/synth_audio.py            # regenerate the sound files
 | **Tested on** | MacBook Air M4, 24 GB memory, macOS 27.2 |
 | **Should also run on** | Other Apple Silicon Macs. Not tested |
 | **Intel Macs** | Included in the app, but not tested |
-| **Windows** | No build yet |
+| **Windows** | CPU-rendered build on the `port/windows-cpu` branch. Tested on one Windows 11 PC (Intel Core i7-13700HX, 16 GB) |
 | **Disk space** | About 145 MB for the app |
 | **Internet** | Not needed to play |
 
@@ -228,7 +244,7 @@ A steady 60 fps is about 16.7 ms per frame. At full speed an occasional frame ta
 
 ## Tests
 
-All **79 checks pass** in version 0.1.0.
+All **79 checks pass** in version 0.1.0. The Windows branch adds 19 for the CPU renderer, and all 98 pass on macOS and Windows.
 
 | Area | Checks | Covers |
 |:--|:-:|:--|
@@ -242,7 +258,7 @@ The built app was also launched and flown by a scripted pilot, from takeoff to l
 ## Known limitations
 
 - Testing so far has relied on automated checks and a scripted pilot. Mouse and trackpad feel, sound balance, fullscreen and long sessions still need more time in human hands.
-- Gamepads, Intel Macs and Windows are untested.
+- Gamepads and Intel Macs are untested. Windows has been tested on one PC.
 - Traffic does not cross the bridge.
 - The low edges around rooftops are not solid.
 - The hangar is a backdrop for the menu. You cannot walk around in it.
