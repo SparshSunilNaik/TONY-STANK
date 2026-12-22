@@ -128,6 +128,7 @@ func _warm_shaders() -> void:
 	for i in 3:
 		await get_tree().process_frame
 	rig.set_view(CameraRig.View.CHASE)
+	fx.settle()
 	await get_tree().process_frame
 
 

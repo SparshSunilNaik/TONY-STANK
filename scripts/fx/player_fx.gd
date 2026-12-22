@@ -248,6 +248,17 @@ func prewarm(at: Vector3) -> void:
 			_history[i].append(at + Vector3(i, 0, k * 0.5))
 
 
+## Removes whatever `prewarm` left behind, so none of it is seen in flight.
+func settle() -> void:
+	_trail_strength = 0.0
+	_history[0].clear()
+	_history[1].clear()
+	_trail_mesh.clear_surfaces()
+	for c in get_children():
+		if c != _sparks and c != _spray and (c is GPUParticles3D or (c is MeshInstance3D and (c as MeshInstance3D).mesh is TorusMesh)):
+			c.queue_free()
+
+
 func _go(g: GPUParticles3D, at: Vector3) -> void:
 	g.top_level = true
 	g.global_position = at
