@@ -6,6 +6,7 @@ config/name="TONY STANK"
 config/description="The suit fits. The name doesn't."
 config/version="0.1.0"
 run/main_scene="res://scenes/main.tscn"
+config/icon="res://assets/icon.png"
 config/features=PackedStringArray("4.8", "Forward Plus")
 boot_splash/show_image=false
 boot_splash/bg_color=Color(0.02, 0.025, 0.04, 1)
@@ -14,6 +15,7 @@ boot_splash/bg_color=Color(0.02, 0.025, 0.04, 1)
 
 Settings="*res://scripts/core/settings.gd"
 Game="*res://scripts/core/game.gd"
+Sfx="*res://scripts/audio/audio_director.gd"
 
 [display]
 

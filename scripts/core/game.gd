@@ -1,12 +1,15 @@
 extends Node
-## Autoload. Session-wide state: which mode is running and command-line options.
+## Autoload. Session-wide state, command-line options, and display settings.
 
 enum Mode { MENU, FREE_FLIGHT, TRAINING }
 
 signal toast(text: String, seconds: float)
 
+const WINDOW_SIZES := [0.65, 0.82, 1.0]   # fraction of the usable screen
+
 var mode := Mode.MENU
 var args := {}
+var headless := DisplayServer.get_name() == "headless"
 
 
 func _enter_tree() -> void:
@@ -15,5 +18,82 @@ func _enter_tree() -> void:
 		args[kv[0]] = kv[1] if kv.size() > 1 else "1"
 
 
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if int(Settings.get_value("quality")) < 0:
+		Settings.apply_preset(_pick_preset())
+	_apply_window()
+	apply_graphics()
+	Settings.changed.connect(apply_graphics)
+
+
+## Apple Silicon and discrete GPUs start on Medium, everything else on Low.
+func _pick_preset() -> int:
+	var gpu := RenderingServer.get_video_adapter_name().to_lower()
+	if gpu.contains("apple m") or gpu.contains("rtx") or gpu.contains("radeon rx"):
+		return 1
+	return 0
+
+
 func say(text: String, seconds := 2.5) -> void:
 	toast.emit(text, seconds)
+
+
+func _apply_window() -> void:
+	if headless or args.has("demo"):
+		return
+	var w := get_window()
+	var full: bool = Settings.get_value("fullscreen")
+	var is_full := w.mode == Window.MODE_FULLSCREEN
+	if full != is_full:
+		w.mode = Window.MODE_FULLSCREEN if full else Window.MODE_WINDOWED
+	if not full:
+		var area := DisplayServer.screen_get_usable_rect(w.current_screen)
+		var k: float = WINDOW_SIZES[int(Settings.get_value("window_size"))]
+		var h := area.size.y * k * 0.94
+		var size := Vector2i(int(minf(h * 16.0 / 9.0, area.size.x * k)), int(h))
+		size.y = mini(size.y, int(size.x * 10.0 / 16.0))
+		if w.size != size:
+			w.size = size
+			w.position = area.position + (area.size - size) / 2
+
+
+func set_window_option(key: String, value: Variant) -> void:
+	Settings.set_value(key, value)
+	_apply_window()
+
+
+func apply_graphics() -> void:
+	if headless:
+		return
+	var vp := get_viewport()
+	var s := float(Settings.get_value("render_scale"))
+	vp.scaling_3d_scale = s
+	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR if s >= 0.99 else Viewport.SCALING_3D_MODE_FSR
+	var aa := int(Settings.get_value("anti_aliasing"))
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if aa == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.msaa_3d = Viewport.MSAA_2X if aa == 2 else Viewport.MSAA_DISABLED
+	vp.use_taa = aa == 3
+	var unlocked := args.has("unlocked")
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if bool(Settings.get_value("vsync")) and not unlocked else DisplayServer.VSYNC_DISABLED)
+	_cap()
+
+
+## The menu and unfocused windows should not heat the machine.
+func _cap() -> void:
+	if args.has("unlocked"):
+		Engine.max_fps = 0
+	elif not get_window().has_focus() and not args.has("demo"):
+		Engine.max_fps = 20
+	else:
+		Engine.max_fps = 60 if mode == Mode.MENU or get_tree().paused else 120
+
+
+func set_mode(m: Mode) -> void:
+	mode = m
+	_cap()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_PAUSED, NOTIFICATION_UNPAUSED] and is_inside_tree() and not headless:
+		_cap()

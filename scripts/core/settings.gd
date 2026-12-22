@@ -135,7 +135,7 @@ func build_input_map() -> void:
 func rebind(action: String, code: Variant) -> void:
 	# If another action already uses this input, swap so nothing is left unbound.
 	for other: String in ACTIONS:
-		if other != action and primary(other) == code:
+		if other != action and typeof(primary(other)) == typeof(code) and primary(other) == code:
 			bindings[other] = primary(action)
 	bindings[action] = code
 	build_input_map()
