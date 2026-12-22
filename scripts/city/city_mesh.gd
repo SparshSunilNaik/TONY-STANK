@@ -1,7 +1,7 @@
 class_name CityMesh
 extends RefCounted
 ## Accumulates city geometry into raw arrays. Holds no engine objects, so
-## chunks can be generated on worker threads.
+## chunks can be generated off the main thread.
 
 enum { PLAIN = 0, PUNCHED = 1, CURTAIN = 2, RIBBON = 3, PIERS = 4, BRICK = 5, SHOP = 6, LIGHT = 13, METAL = 14 }
 

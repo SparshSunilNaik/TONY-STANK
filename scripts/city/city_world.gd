@@ -1,6 +1,6 @@
 class_name CityWorld
 extends Node3D
-## Assembles the city: runs block generation on worker threads, then builds
+## Assembles the city: runs block generation on a worker thread, then builds
 ## meshes, instanced street life and static collision on the main thread.
 
 signal progress(fraction: float)
@@ -15,6 +15,8 @@ var _fliers: Array[Dictionary] = []
 var _clock := 0.0
 var building_count := 0
 var _task := -1
+var _generated := 0
+var _leaving := false
 var _cars: LeanTraffic
 
 # Lean mode view distances in metres, before the draw distance setting.
@@ -31,11 +33,11 @@ func build() -> void:
 		var c := CityChunk.new()
 		c.block = b
 		_chunks.append(c)
-	_task = WorkerThreadPool.add_group_task(_generate_chunk, blocks.size())
-	while not WorkerThreadPool.is_group_task_completed(_task):
-		progress.emit(0.6 * WorkerThreadPool.get_group_processed_element_count(_task) / blocks.size())
+	_task = WorkerThreadPool.add_task(_generate_chunks)
+	while not WorkerThreadPool.is_task_completed(_task):
+		progress.emit(0.6 * _generated / blocks.size())
 		await get_tree().process_frame
-	WorkerThreadPool.wait_for_group_task_completion(_task)
+	WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1
 	_terrain()
 	var trees: Array[Transform3D] = []
@@ -71,14 +73,23 @@ func build() -> void:
 	ready_to_fly.emit()
 
 
-func _generate_chunk(i: int) -> void:
-	_chunks[i].generate(_chunks[i].block)
+## One worker, never several. Godot 4.8 caches each untyped GDScript operator the
+## first time it runs, and marks the cache ready before it is filled: a second
+## thread arriving in between calls a null function and the game crashes. It hit
+## about one launch in a hundred. One thread takes under a second.
+func _generate_chunks() -> void:
+	for c in _chunks:
+		if _leaving:
+			return
+		c.generate(c.block)
+		_generated += 1
 
 
-## Quitting or leaving mid-load must not pull the arrays out from under workers.
+## Quitting or leaving mid-load must not pull the arrays out from under the worker.
 func _exit_tree() -> void:
+	_leaving = true
 	if _task >= 0:
-		WorkerThreadPool.wait_for_group_task_completion(_task)
+		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
 
 
