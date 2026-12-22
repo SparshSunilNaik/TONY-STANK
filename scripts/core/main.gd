@@ -70,7 +70,10 @@ func start(mode: Game.Mode) -> void:
 	_note.text = ""
 	Game.set_mode(mode)
 	if not Game.args.has("demo") and not Game.headless:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		if get_window().has_focus():
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+		else:   # the player switched away while loading: do not take their mouse
+			session.pause()
 	_busy = false
 	if Game.args.has("demo") and Game.args.demo != "bench":
 		var d := DemoPilot.new()

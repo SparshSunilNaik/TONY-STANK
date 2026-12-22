@@ -111,5 +111,7 @@ func set_mode(m: Mode) -> void:
 
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:   # Windows keeps a captured mouse confined otherwise
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if what in [NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_PAUSED, NOTIFICATION_UNPAUSED] and is_inside_tree() and not headless:
 		_cap()
